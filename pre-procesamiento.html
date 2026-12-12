@@ -1,0 +1,1484 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1914">
+<title>¿Sobran variables?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<style>
+/* Lienzo 1280×720 por diapositiva: cabecera arriba-izquierda, leyenda arriba-derecha, escenario SVG a sangre.
+   Un solo mundo visual oscuro (verde grafito). Cada variable es un punto; cada método tiene color e icono fijos. */
+:root{
+  color-scheme: dark;
+  --bg:#0d1914; --bg2:#14241d; --line:#273b31; --dim:#21332a;
+  --fg:#edf3ef; --muted:#8fa49b;
+  --none:#a6b3ad; --chi:#62a9ec; --cfs:#f2a54d; --wrap:#ae90f7;
+  --good:#55d491; --bad:#f36e6e;
+  --scrim:rgba(6,12,9,.78); --shadow:rgba(0,0,0,.45); --qr-light:#ffffff; --qr-dark:#0d1914;
+  --f-display:'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --f-body:'Figtree', 'Segoe UI', system-ui, sans-serif;
+  --f-mono:'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg)}
+body{font-family:var(--f-body)}
+
+/* ---------- núcleo mínimo que reveal.js necesita (sin hoja externa) ---------- */
+.reveal-viewport{height:100%;overflow:hidden;position:relative;line-height:1;margin:0}
+.reveal{position:relative;width:100%;height:100%;overflow:hidden;touch-action:pinch-zoom}
+.reveal .slides{position:absolute;top:0;right:0;bottom:0;left:0;margin:auto;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1;text-align:left}
+.reveal .slides>section{position:absolute;left:0;top:0;width:100%;height:100%;padding:0;margin:0;box-sizing:border-box;pointer-events:auto;z-index:10;display:none}
+.reveal .slides>section:not(.present){visibility:hidden;opacity:0;pointer-events:none}
+.reveal .slides>section.present{visibility:visible;opacity:1;z-index:11;animation:sIn .45s ease both}
+@keyframes sIn{from{opacity:0}to{opacity:1}}
+.reveal .fragment.st{position:absolute;width:0;height:0;overflow:hidden;opacity:0}
+.reveal aside.notes,.reveal .speaker-notes{display:none!important}
+.reveal .backgrounds,.reveal .pause-overlay,.reveal .slide-number,.reveal .controls{display:none!important}
+.reveal .aria-status{position:absolute;height:1px;width:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.reveal .progress{position:absolute;display:block;height:3px;width:100%;bottom:0;left:0;z-index:20;background:var(--dim);color:var(--fg)}
+.reveal .progress span{display:block;height:100%;width:100%;background:currentColor;transform-origin:0 0;transform:scaleX(0);transition:transform .6s cubic-bezier(.26,.86,.44,.985)}
+
+/* ---------- navegación propia ---------- */
+.nav{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;gap:6px;opacity:.45;transition:opacity .3s}
+.nav:hover,.nav:focus-within{opacity:1}
+.nav button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--fg);font:600 18px var(--f-mono);cursor:pointer;display:grid;place-items:center}
+.nav button:focus-visible{outline:2px solid var(--wrap);outline-offset:2px}
+.nav #nav-qr{display:none}
+html.has-remote .nav #nav-qr{display:grid}
+.nav svg{width:18px;height:18px}
+/* En pantalla completa no se ve ningún control */
+html.is-fs .nav{display:none!important}
+@media (display-mode: fullscreen){.nav{display:none!important}}
+[hidden]{display:none!important}
+
+/* ---------- ventana del QR (PC) ---------- */
+.qr-overlay{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--scrim);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.qr-card{position:relative;width:min(380px,100%);box-sizing:border-box;background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:26px 24px 20px;text-align:center;box-shadow:0 20px 60px var(--shadow)}
+.qr-card h3{margin:6px 0 16px;font:700 28px var(--f-display);color:var(--fg)}
+.qr-box{display:inline-grid;place-items:center;background:var(--qr-light);color:var(--qr-dark);font:500 14px/1.4 var(--f-body);box-sizing:content-box;padding:12px;border-radius:12px;width:220px;height:220px}
+.qr-box img,.qr-box canvas{display:block;width:220px!important;height:220px!important}
+.qr-code{margin:14px 0 0;font:500 15px var(--f-body);color:var(--muted)}
+.qr-code b{font:700 20px var(--f-mono);color:var(--fg);letter-spacing:.12em}
+.qr-url{margin:6px 0 0;font:500 12px var(--f-mono);color:var(--muted);word-break:break-all;user-select:all}
+.qr-status{margin:12px 0 0;font:600 15px var(--f-body);color:var(--muted)}
+.qr-status.ok{color:var(--good)} .qr-status.err{color:var(--bad)}
+.qr-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--fg);font:500 20px var(--f-body);cursor:pointer}
+.qr-new{margin-top:10px;background:none;border:none;color:var(--muted);font:500 14px var(--f-body);text-decoration:underline;cursor:pointer}
+.qr-x:focus-visible,.qr-new:focus-visible{outline:2px solid var(--wrap);outline-offset:2px}
+.toast{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:45;background:var(--bg2);border:1px solid var(--good);color:var(--fg);padding:10px 18px;border-radius:999px;font:600 15px var(--f-body)}
+
+/* ---------- vista mando (móvil) ---------- */
+html.is-mando .reveal,html.is-mando .nav{display:none!important}
+#mando{position:fixed;inset:0;display:grid;grid-template-rows:auto auto 1fr auto;gap:14px;box-sizing:border-box;padding-block:calc(14px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--bg);color:var(--fg);font-family:var(--f-body)}
+.m-top{display:flex;align-items:center;gap:8px;font:600 12px var(--f-body);color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.m-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.m-dot.ok{background:var(--good)} .m-dot.err{background:var(--bad)}
+.m-room{margin-left:auto;font-family:var(--f-mono);letter-spacing:.08em}
+.m-info{min-width:0}
+.m-count{margin:0;font:600 14px var(--f-mono);color:var(--muted)}
+.m-title{margin:4px 0 0;font:700 27px/1.1 var(--f-display);text-wrap:balance}
+.m-steps{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.m-steps i{width:22px;height:6px;border-radius:3px;background:var(--dim)}
+.m-steps i.on{background:var(--fg)}
+.m-notes{overflow:auto;min-height:0;min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font:400 17px/1.5 var(--f-body);color:var(--muted)}
+.m-notes p{margin:0 0 10px;transition:color .3s}
+.m-notes p.cur{color:var(--fg)}
+.m-notes p.cur::before{content:"▶ ";color:var(--good);font-size:13px}
+.m-btns{display:grid;grid-template-columns:1fr 2fr;gap:12px;height:min(30vh,220px);min-height:120px}
+.m-btns button{border-radius:18px;border:1px solid var(--line);background:var(--bg2);color:var(--fg);font:700 44px var(--f-mono);touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.m-btns button:active{transform:scale(.97)}
+.m-btns button:focus-visible{outline:2px solid var(--wrap);outline-offset:2px}
+#m-next{background:var(--fg);color:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#m-next span{font:600 14px var(--f-body);letter-spacing:.1em;text-transform:uppercase}
+
+/* ---------- maquetación de diapositiva ---------- */
+.stage{position:absolute;inset:0;width:1280px;height:720px;overflow:visible}
+.hd{position:absolute;left:64px;top:40px;z-index:2}
+.eyebrow{margin:0;font:600 15px var(--f-body);letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.hd h2{margin:8px 0 0;font:700 54px/1.02 var(--f-display);letter-spacing:-.015em;color:var(--fg);text-wrap:balance}
+.legend{position:absolute;right:52px;top:38px;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.lg-row{display:flex;align-items:center;gap:10px;font:600 15px var(--f-body);color:var(--muted)}
+.lg-chip{--c:var(--fg);display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);font:600 15px var(--f-body);transition:opacity .4s}
+.lg-chip svg{width:17px;height:17px;color:var(--c)}
+.lg-chip.dim{opacity:.32}
+.lg-chip.cur{background:color-mix(in srgb,var(--c) 24%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+.lg-arrow{color:var(--muted);font:500 16px var(--f-mono)}
+.lg-sw{width:26px;height:14px;display:inline-block}
+.title{position:absolute;left:80px;top:170px;margin:0;width:560px;font:800 96px/.95 var(--f-display);letter-spacing:-.03em;color:var(--fg);text-wrap:balance}
+.ratio{position:absolute;left:84px;top:430px;font:700 64px var(--f-mono);color:var(--fg);letter-spacing:-.02em}
+.ratio b{color:var(--muted);font-weight:500}
+.byline{position:absolute;left:84px;bottom:56px;margin:0;font:500 16px/1.5 var(--f-body);color:var(--muted)}
+.byline strong{color:var(--fg);font-weight:600}
+.thanks{position:absolute;left:80px;top:200px;margin:0;font:800 132px/.95 var(--f-display);letter-spacing:-.035em;color:var(--fg)}
+.ask{position:absolute;left:86px;top:350px;margin:0;font:600 40px var(--f-display);color:var(--muted)}
+
+/* ---------- aparición por pasos ---------- */
+[data-show],[data-hide]{opacity:0;transition:opacity .5s ease}
+[data-show].on,[data-hide].on{opacity:1}
+
+/* ---------- texto SVG ---------- */
+.t-axis{fill:var(--muted);font:500 15px var(--f-mono)}
+.t-lab{fill:var(--muted);font:500 18px var(--f-body)}
+.t-cap{fill:var(--fg);font:500 21px var(--f-body)}
+.t-small{fill:var(--muted);font:600 14px var(--f-body);letter-spacing:.06em;text-transform:uppercase}
+.t-name{fill:var(--fg);font:600 20px var(--f-display)}
+.t-val{fill:var(--fg);font:600 15px var(--f-mono)}
+.t-mono{fill:var(--fg);font:600 22px var(--f-mono)}
+.t-mono-s{fill:var(--muted);font:500 15px var(--f-mono)}
+.t-disp{fill:var(--fg);font:700 28px var(--f-display)}
+.t-big{fill:var(--fg);font:700 84px var(--f-mono)}
+.grid{stroke:var(--line);stroke-width:1}
+.axis{stroke:var(--muted);stroke-width:1.5}
+.zr{stroke:var(--fg);stroke-width:2;stroke-dasharray:6 7;opacity:.55}
+
+/* ---------- puntos ---------- */
+.dot{fill:var(--fg);transition:fill .6s ease,transform .6s ease,opacity .6s ease;transform-box:fill-box;transform-origin:center}
+.dot.k-none{fill:var(--none)} .dot.k-chi{fill:var(--chi)} .dot.k-cfs{fill:var(--cfs)} .dot.k-wrap{fill:var(--wrap)}
+.dot.off{fill:var(--dim);transform:scale(.6)}
+.dot.hot{filter:url(#glow)}
+
+/* ---------- barras ---------- */
+.bar rect.fill{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .8s cubic-bezier(.2,.8,.2,1);stroke-width:2}
+.bar text{opacity:0;transition:opacity .4s ease .45s}
+.bar.up rect.fill{transform:scaleY(1)}
+.bar.up text{opacity:1}
+.bar{transition:opacity .5s}
+.bar.dim{opacity:.26}
+.glab{opacity:0;transition:opacity .4s}
+.glab.show{opacity:1}
+.chipg{opacity:0;transform:translateY(8px);transition:opacity .4s ease .2s,transform .4s ease .2s}
+.chipg.show,.chipg.on{opacity:1;transform:none}
+.chip-good{fill:var(--good)} .chip-bad{fill:var(--bad)} .chip-best{fill:var(--fg)} .chip-flat{fill:var(--none)}
+.chip-t{fill:var(--bg);font:700 18px var(--f-mono)} .chip-t.big{font-size:24px}
+.panel-row{transition:opacity .5s}
+
+/* ---------- diapositivas concretas ---------- */
+.fold{stroke:var(--muted);stroke-width:1.5;fill:var(--bg2);animation:fold 6s infinite}
+@keyframes fold{0%,17%{fill:var(--fg)}21%,100%{fill:var(--bg2)}}
+.sbar{fill:var(--chi);transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .5s cubic-bezier(.2,.8,.2,1),fill .5s}
+.sbar.up{transform:scaleY(1)}
+.sbar.off{fill:var(--dim)}
+.mag{transition:transform 2.2s linear}
+.rel{stroke:var(--muted);fill:none;transition:opacity .6s,stroke .6s}
+.rel.off{opacity:.1}
+.rel.k{stroke:var(--cfs)}
+.pop{fill:var(--cfs);transition:opacity .4s,transform 1.5s cubic-bezier(.3,.7,.2,1) 1s}
+.pop.on{transform:translate(var(--dx),var(--dy))}
+.orbit{transform-box:view-box;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.blink{animation:blink 3s steps(1) infinite}
+@keyframes blink{0%{fill:var(--wrap)}50%{fill:var(--dim)}}
+.wig{transform-box:view-box;animation:wig 3s ease-in-out infinite}
+@keyframes wig{0%,100%{transform:rotate(-25deg)}50%{transform:rotate(30deg)}}
+.tn{fill:var(--muted);transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .35s ease,fill .5s,opacity .5s}
+.tn.up{transform:scale(1)}
+.tn.k{fill:var(--wrap)} .tn.x{opacity:.14}
+.te{stroke:var(--line);stroke-width:1.5;opacity:0;transition:opacity .35s,stroke .5s}
+.te.up{opacity:1} .te.up.x{opacity:.1} .te.k{stroke:var(--wrap);stroke-width:2.5}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.25}}
+.needle{transform-box:view-box;transition:transform 1.6s cubic-bezier(.3,.8,.2,1)}
+.needle line{transition:stroke .5s}
+.sweep{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.6s cubic-bezier(.3,.8,.2,1)}
+.sweep.on{stroke-dashoffset:0}
+.draw{fill:none;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.6s ease}
+.draw.drawn{stroke-dashoffset:0}
+.kbar{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);transition:transform 1s cubic-bezier(.2,.8,.2,1) .2s}
+.on .kbar,.kbar.on{transform:scaleX(1)}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important;transition-delay:0s!important}
+}
+</style>
+</head>
+<body>
+
+
+<!-- Recursos SVG compartidos: iconos de método, tramas para J48 y brillo -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-none" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="7" r="2.6"/><circle cx="7" cy="17" r="2.6"/><circle cx="17" cy="17" r="2.6"/></g></symbol>
+    <symbol id="i-chi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="6.2"/><path d="M14.6 14.6 20.5 20.5"/></g></symbol>
+    <symbol id="i-cfs" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" fill="currentColor"><path d="M5 6.5 19 6.5 12 18Z" fill="none"/><circle cx="5" cy="6.5" r="2.8"/><circle cx="19" cy="6.5" r="2.8"/><circle cx="12" cy="18" r="2.8"/></g></symbol>
+    <symbol id="i-wrap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4.4h-4.4"/></g></symbol>
+    <pattern id="h-none" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--none);fill-opacity:.16"/><rect width="3.2" height="8" style="fill:var(--none)"/></pattern>
+    <pattern id="h-chi" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--chi);fill-opacity:.16"/><rect width="3.2" height="8" style="fill:var(--chi)"/></pattern>
+    <pattern id="h-cfs" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--cfs);fill-opacity:.16"/><rect width="3.2" height="8" style="fill:var(--cfs)"/></pattern>
+    <pattern id="h-wrap" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--wrap);fill-opacity:.16"/><rect width="3.2" height="8" style="fill:var(--wrap)"/></pattern>
+    <pattern id="h-fg" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style="fill:var(--fg);fill-opacity:.12"/><rect width="2.4" height="6" style="fill:var(--fg)"/></pattern>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+</svg>
+
+<div class="reveal">
+<div class="slides">
+
+<!-- 1 · Gancho -->
+<section data-anim="hook" data-steps="1">
+  <h1 class="title">¿Sobran variables?</h1>
+  <div class="ratio" data-show="1">80 <b>→</b> 8</div>
+  <p class="byline"><strong>César Moreno Cabello</strong><br>Minería de datos · Práctica 1 · Universidad de Jaén</p>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:25) Ames tiene 80 variables. ¿Las necesitamos todas? Si apago 72 y me quedo con 8… [clic] ¿pierdo acierto o lo gano?
+    Eso es lo que he comprobado en tres datasets, con tres métodos de selección de atributos. Primero, conozcamos los datos.
+  </aside>
+</section>
+
+<!-- 1b · Análisis exploratorio: Glass -->
+<section data-anim="glassEDA" data-steps="4">
+  <header class="hd"><p class="eyebrow">Análisis exploratorio · 214 vidrios · 9 variables · 6 tipos</p><h2>Glass</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:35) Glass: 214 vidrios de la policía científica de EE. UU., de 6 tipos. Las clases están desequilibradas: 76 ventanas no flotadas frente a solo 9 piezas de vajilla. Por eso ZeroR ya acierta un 35 %. Cada vidrio se describe con su índice de refracción y 8 óxidos.
+    [clic] En la matriz de dispersión, el índice de refracción y el calcio forman casi una recta: correlación fuerte. Con el sodio, el aluminio y el silicio la relación es ligera e inversa. El resto, nada.
+    [clic] Bario, hierro, magnesio y potasio tienen muchos ceros: en torno al 82 % de los vidrios no tiene bario y el 67 % no tiene hierro.
+    [clic] Candidatas a eliminar: el hierro, casi siempre 0 y con solo 17 valores únicos, y uno de los dos entre RI y calcio, porque dicen casi lo mismo.
+    [clic] Y prometedoras: el magnesio separa las ventanas del resto, el aluminio sube en los vidrios que no son de ventana y el bario casi solo aparece en los faros. Que una variable sea casi toda 0 no la hace inútil.
+  </aside>
+</section>
+
+<!-- 1c · Análisis exploratorio: Wdbc -->
+<section data-anim="wdbcEDA" data-steps="4">
+  <header class="hd"><p class="eyebrow">Análisis exploratorio · 569 biopsias · 30 variables · 2 clases</p><h2>Wdbc</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:35) Wdbc: 569 biopsias de mama, 357 benignas y 212 malignas. ZeroR acierta el 62,7 %.
+    [clic] Las 30 variables son en realidad 10 propiedades del núcleo celular, cada una resumida tres veces: la media, el error estándar y el peor caso.
+    [clic] Y varias dicen lo mismo: el perímetro y el área se deducen casi del radio. En la matriz de dispersión salen como líneas rectas.
+    [clic] En la columna de la clase de la matriz, lo que más claramente separa benignos de malignos es el tamaño del núcleo en el peor caso: los benignos se quedan en valores bajos. Radio, perímetro y área separan igual de bien porque son el mismo dato, así que con una basta. Los puntos cóncavos en el peor caso separan a medias. El resto de lo que se ve, textura, suavidad, simetría o el error estándar, se solapa. La fila de las medias no aparece en la matriz del informe, así que de ella no puedo decir nada. (Si preguntan por UCI: su mejor combinación fue área y suavidad en el peor caso más la textura media, un 97,5 %. Eso es la mejor combinación, no las que mejor separan solas.)
+    [clic] No hay valores perdidos y casi todos los valores son distintos. Conclusión: aquí no sobran variables, se repiten. Esperamos poder quitar muchas sin perder acierto.
+  </aside>
+</section>
+
+<!-- 1d · Análisis exploratorio: Ames -->
+<section data-anim="amesEDA" data-steps="4">
+  <header class="hd"><p class="eyebrow">Análisis exploratorio · 2 930 casas · 80 variables · 5 rangos</p><h2>Ames</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:35) Ames: 2930 ventas de casas en Iowa entre 2006 y 2010. La clase es el precio, cortado en 5 rangos con el mismo número de casas, así que ZeroR solo acierta un 20 %. Fijaos en que los rangos centrales son estrechos, de 22.000 y 32.000 dólares: casas casi iguales caen en rangos distintos.
+    [clic] Hay 80 variables de cuatro tipos. Las 23 ordinales, como la calidad general, Weka las lee como nominales: pierde el orden entre «excelente», «buena» o «mala».
+    [clic] Algunas son casi constantes, como el tipo de calle o los suministros: casi todas las casas tienen el mismo valor, así que aportan muy poco.
+    [clic] Otras tienen muchísimos valores distintos, como la superficie de la parcela, con casi 2.000: un modelo puede acabar memorizándolas.
+    [clic] En la matriz de dispersión no se ve correlación, porque casi todo son categorías, pero hay pares que miden lo mismo: plazas y superficie del garaje, superficie habitable y número de habitaciones…
+  </aside>
+</section>
+
+<!-- 2 · Cómo se mide -->
+<section data-anim="measure" data-steps="3">
+  <header class="hd"><p class="eyebrow">Cómo se mide</p><h2>5-fold, tres jueces</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:20) Todas las pruebas usan validación cruzada 5-fold: cada bloque hace de test una vez.
+    Y tres clasificadores. [clic] ZeroR siempre predice la clase mayoritaria: es el suelo.
+    [clic] J48, un árbol de decisión. [clic] Y 1NN, que clasifica por el vecino más cercano.
+  </aside>
+</section>
+
+<!-- 3 · Chi -->
+<section data-anim="chi" data-steps="3" data-legend="chain-chi">
+  <header class="hd"><p class="eyebrow">Ranker · univariado</p><h2>Chi²</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:25) Cada punto es una variable. El primer método es un ranker: ChiSquaredAttributeEval.
+    [clic] Mira cada variable por separado frente a la clase y le pone una nota: la altura de la barra. Los valores son ilustrativos.
+    [clic] Yo descarto siempre el peor tercio. Lo elegí porque SVMAttributeEval no admitía los atributos nominales de Ames.
+    [clic] El problema: está ciego a las relaciones entre variables. Radio y perímetro dicen lo mismo, los dos puntúan alto y se queda con los dos.
+  </aside>
+</section>
+
+<!-- 4 · CFS -->
+<section data-anim="cfs" data-steps="3" data-legend="chain-cfs">
+  <header class="hd"><p class="eyebrow">Filter · por subconjuntos</p><h2>CFS + genético</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:30) Ese problema lo resuelve CFS. El grosor de cada línea es cuánto se relaciona la variable con la clase, y CFS premia eso…
+    [clic] pero castiga a las variables que se parecen entre sí, como radio, perímetro y área.
+    [clic] Así que se queda con una sola: el área. Es justo lo que pasó en Wdbc.
+    [clic] Para buscar el subconjunto uso un algoritmo genético: forward o backward suben a la colina más cercana y se quedan ahí; el genético explora varias a la vez y llega más alto.
+  </aside>
+</section>
+
+<!-- 5 · Wrapper -->
+<section data-anim="wrap" data-steps="2" data-legend="chain-wrap">
+  <header class="hd"><p class="eyebrow">Wrapper · evalúa con el clasificador</p><h2>1NN como juez</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:30) Pero CFS no sabe nada del clasificador que vendrá después. El wrapper sí: prueba un subconjunto, entrena 1NN, mide el acierto y repite. Es caro.
+    [clic] BestFirst puede volver atrás, pero con 80 variables se dispara el número de evaluaciones.
+    [clic] LinearForwardSelection sigue su lógica pero limita los candidatos a k.
+    Llegamos a los resultados con tres hipótesis: Chi no ve la redundancia, CFS sí, y el wrapper ganará con su clasificador… quizá solo con él.
+  </aside>
+</section>
+
+<!-- 6 · Glass -->
+<section data-anim="glassBars" data-steps="5" data-legend="bars">
+  <header class="hd"><p class="eyebrow">214 vidrios · 9 óxidos · 6 tipos</p><h2>Glass</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:45) Glass: 214 vidrios, 9 componentes químicos, 6 tipos. La línea punteada es ZeroR, un 35 %. A la derecha, las 9 variables.
+    [clic] Sin selección: 69,6 con 1NN y 65,4 con J48.
+    [clic] Chi quita tres: RI, silicio y hierro. Sube un poco.
+    [clic] CFS solo quita el silicio y sube 6 puntos con 1NN.
+    [clic] El wrapper quita aluminio, silicio y hierro.
+    [clic] El wrapper con 1NN sube casi 8 puntos; con J48 gana CFS, cinco más. Y el silicio, V5, lo descartan los tres: encaja con su correlación con RI, Na y Al.
+  </aside>
+</section>
+
+<!-- 7 · Glass dial -->
+<section data-anim="glassDial" data-steps="2" data-legend="all">
+  <header class="hd"><p class="eyebrow">Glass · sin selección vs. mejor selección</p><h2>¿Cuánto cambia al seleccionar?</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:20) Tomamos como base no seleccionar. [clic] Con J48, lo mejor es CFS: de 65,42 a 70,56, +5,14.
+    [clic] Con 1NN, el wrapper: de 69,63 a 77,57, casi 8 puntos más. En Glass seleccionar ayuda mucho a los dos clasificadores.
+    Pero ¿y si el problema no es que falten variables, sino que sobran repetidas?
+  </aside>
+</section>
+
+<!-- 8 · Wdbc -->
+<section data-anim="wdbcBars" data-steps="5" data-legend="bars">
+  <header class="hd"><p class="eyebrow">569 biopsias · 30 medidas · benigno / maligno</p><h2>Wdbc</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:45) Wdbc: 569 biopsias, benigno o maligno. Las 30 variables son 10 medidas del núcleo repetidas tres veces: media, error estándar y peor caso. Radio, perímetro y área son casi el mismo dato.
+    [clic] Sin selección, 96,3 con 1NN.
+    [clic] Chi se queda con 20 y conserva radio, perímetro y área en las tres filas: no ve la redundancia.
+    [clic] CFS se queda con 13: en la media solo deja el área. En el peor caso conserva las tres, así que la reduce, no la elimina del todo.
+    [clic] El wrapper se queda con 8, casi todas del peor caso.
+    [clic] Aquí ningún método supera a usar todo con 1NN. Pero pierden poco: entre 0,9 y 2,1 puntos.
+  </aside>
+</section>
+
+<!-- 9 · Wdbc dial -->
+<section data-anim="wdbcDial" data-steps="2" data-legend="all">
+  <header class="hd"><p class="eyebrow">Wdbc · sin selección vs. mejor selección</p><h2>¿Cuánto cambia al seleccionar?</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:20) [clic] Con J48, lo mejor es CFS: +0,53.
+    [clic] Con 1NN, lo mejor también es CFS, pero baja 0,88: ningún método supera a usar las 30 variables. Aun así la pérdida es mínima, quitando más de la mitad.
+    Hasta ahora el wrapper ha ido bien con 1NN. ¿Qué pasa en un problema más grande?
+  </aside>
+</section>
+
+<!-- 11 · Ames -->
+<section data-anim="amesBars" data-steps="6" data-legend="bars">
+  <header class="hd"><p class="eyebrow">2 930 casas · 80 variables · 5 rangos de precio</p><h2>Ames</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:45) Ames: 2930 casas, 80 variables, 5 rangos de precio. Primero solo 1NN.
+    [clic] Sin selección, 58,2. [clic] Chi se queda con 54 y apenas cambia.
+    [clic] CFS se queda con 37 y es el peor: mi hipótesis es que esas 37 siguen metiendo ruido en la distancia, aunque no lo he comprobado.
+    [clic] El wrapper se queda con solo 8: barrio, calidad general, cimentación, superficies, habitaciones y garaje.
+    [clic] Y vuelve a ganar: +1,6.
+    [clic] Pero si a esas mismas 8 variables les pongo J48… cae 2,6 puntos por debajo de no seleccionar.
+  </aside>
+</section>
+
+<!-- 12 · Ames dial -->
+<section data-anim="amesDial" data-steps="2" data-legend="all">
+  <header class="hd"><p class="eyebrow">Ames · sin selección vs. mejor selección</p><h2>¿Cuánto cambia al seleccionar?</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:20) [clic] Con J48, lo mejor seleccionando es CFS, 61,50: prácticamente igual, 0,04 por debajo de no seleccionar.
+    [clic] Con 1NN, el wrapper sube 1,57 con solo 8 de 80 variables.
+    Ojo: esas mismas 8 variables con J48 bajan 2,56. La selección del wrapper está sesgada hacia el clasificador con el que se hizo.
+  </aside>
+</section>
+
+<!-- 12b · Espacio ROC -->
+<section data-anim="roc" data-steps="4" data-legend="roc">
+  <header class="hd"><p class="eyebrow">Los 24 experimentos · espacio ROC</p><h2>¿Quién está más arriba?</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:40) Para comparar todo a la vez, cada experimento es un punto en el espacio ROC. En horizontal, la tasa de falsos positivos; en vertical, la de aciertos. Ambas son la media ponderada de las clases.
+    A la izquierda, el mapa completo: la diagonal es acertar al azar. Todos nuestros modelos están en la esquina buena, así que hago zoom ahí. Arriba a la izquierda es mejor.
+    Color = método; punto relleno = 1NN, anillo = J48.
+    [clic] Wdbc: todos pegados a la esquina; cambiar de método apenas los mueve.
+    [clic] Glass: el más disperso; aquí el método sí cambia el resultado, y el wrapper con 1NN es el más alto.
+    [clic] Ames: el más difícil, todos juntos en la zona baja.
+    [clic] Los mejores de cada dataset. La conclusión: los puntos se agrupan por dataset, no por método. Pesa más el problema que el método de selección.
+    (Si preguntan: es un punto por modelo, no una curva, porque son medias ponderadas de varias clases. El área bajo la curva sale en la columna "ROC Area" de Weka.)
+  </aside>
+</section>
+
+<!-- 13 · Mapa de ganadores -->
+<section data-anim="winners" data-steps="4" data-legend="all">
+  <header class="hd"><p class="eyebrow">Resumen</p><h2>Mejor por caso</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:25) Si pinto el ganador de cada caso… [clic] Glass, [clic] Wdbc, [clic] Ames.
+    [clic] Ningún color domina: no hay un método ganador universal. Depende del dataset y del clasificador.
+  </aside>
+</section>
+
+<!-- 14 · Conclusiones por método -->
+<section data-anim="concl" data-steps="4" data-legend="all">
+  <header class="hd"><p class="eyebrow">Conclusiones</p><h2>Qué aporta cada método</h2></header>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">
+    (0:50) Medias de los tres datasets.
+    [clic] Chi recorta siempre un tercio, casi sin coste, pero no ve redundancias.
+    [clic] CFS elimina redundancia y es el que mejor le va a J48; su punto débil, 1NN en Ames.
+    [clic] El wrapper es el que más recorta y el mejor con 1NN, pero es el más caro y queda sesgado hacia su clasificador.
+    [clic] Y por clasificador: 1NN es el que más se beneficia, porque es sensible a variables irrelevantes; J48 casi no cambia, porque ya selecciona al construir el árbol.
+  </aside>
+</section>
+
+<!-- 15 · Fin -->
+<section data-anim="end">
+  <p class="thanks">Gracias</p>
+  <p class="ask">¿Preguntas?</p>
+  <p class="byline"><strong>César Moreno Cabello</strong><br>Minería de datos · Práctica 1 · Universidad de Jaén</p>
+  <svg class="stage" viewBox="0 0 1280 720"></svg>
+  <aside class="notes">Gracias. ¿Alguna pregunta?</aside>
+</section>
+
+</div>
+</div>
+
+<nav class="nav" aria-label="Navegación">
+  <button id="nav-qr" type="button" aria-label="Mando a distancia (QR)" title="Mando a distancia"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><path d="M3 3h7v7H3zm2 2v3h3V5zM14 3h7v7h-7zm2 2v3h3V5zM3 14h7v7H3zm2 2v3h3v-3z"/><path d="M14 14h3v3h-3zM18 14h3v3h-3zM14 18h3v3h-3zM18 18h3v3h-3z"/></g></svg></button>
+  <button id="nav-prev" type="button" aria-label="Paso anterior">‹</button>
+  <button id="nav-next" type="button" aria-label="Paso siguiente">›</button>
+  <button id="nav-full" type="button" aria-label="Pantalla completa">⤢</button>
+</nav>
+
+<div class="qr-overlay" id="qr" hidden>
+  <div class="qr-card" role="dialog" aria-modal="true" aria-labelledby="qr-h">
+    <button class="qr-x" id="qr-close" type="button" aria-label="Cerrar">×</button>
+    <p class="eyebrow">Mando a distancia</p>
+    <h3 id="qr-h">Escanea con el móvil</h3>
+    <div class="qr-box" id="qr-box"></div>
+    <p class="qr-code">Sala <b id="qr-room"></b></p>
+    <p class="qr-url" id="qr-url"></p>
+    <p class="qr-status" id="qr-status">Esperando al móvil…</p>
+    <button class="qr-new" id="qr-new" type="button">Cambiar sala</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<div id="mando" hidden>
+  <header class="m-top"><span class="m-dot" id="m-dot"></span><span id="m-status">Conectando…</span><span class="m-room" id="m-room"></span></header>
+  <div class="m-info"><p class="m-count" id="m-count">—</p><p class="m-title" id="m-title"></p><div class="m-steps" id="m-steps"></div></div>
+  <div class="m-notes" id="m-notes" aria-live="polite"></div>
+  <div class="m-btns"><button id="m-prev" type="button" aria-label="Anterior">‹</button><button id="m-next" type="button" aria-label="Siguiente">›<span>Siguiente</span></button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script>
+/* =====================================================================
+   ESPACIO ROC: un punto por experimento [dataset, método, clasificador, FP rate ponderado].
+   El TP rate ponderado es igual a la exactitud, así que se toma de DATA.
+   FP rate leído del gráfico de Weka/hoja de cálculo (aprox. ±0,001).
+   Si tienes los valores exactos de la columna "FP Rate" (Weighted Avg.), cámbialos aquí.
+   ===================================================================== */
+const ROC = [
+  ['wdbc', 'none', 'knn', 0.047], ['wdbc', 'cfs', 'knn', 0.054], ['wdbc', 'chi', 'knn', 0.064], ['wdbc', 'wrap', 'knn', 0.065],
+  ['wdbc', 'none', 'j48', 0.068], ['wdbc', 'chi', 'j48', 0.068], ['wdbc', 'cfs', 'j48', 0.068], ['wdbc', 'wrap', 'j48', 0.087],
+  ['glass', 'wrap', 'knn', 0.080], ['glass', 'cfs', 'knn', 0.089], ['glass', 'chi', 'knn', 0.099], ['glass', 'cfs', 'j48', 0.113],
+  ['glass', 'none', 'knn', 0.115], ['glass', 'wrap', 'j48', 0.117], ['glass', 'none', 'j48', 0.124], ['glass', 'chi', 'j48', 0.141],
+  ['ames', 'none', 'j48', 0.096], ['ames', 'cfs', 'j48', 0.096], ['ames', 'chi', 'j48', 0.097], ['ames', 'wrap', 'knn', 0.101],
+  ['ames', 'wrap', 'j48', 0.102], ['ames', 'none', 'knn', 0.105], ['ames', 'chi', 'knn', 0.105], ['ames', 'cfs', 'knn', 0.112]
+];
+
+/* ---------- datos de la práctica ---------- */
+const DATA = {
+  glass: { zr: 35.51, knn: [69.63, 71.03, 75.70, 77.57], j48: [65.42, 66.82, 70.56, 69.63], vars: [9, 6, 8, 6], total: 9 },
+  wdbc:  { zr: 62.74, knn: [96.31, 94.73, 95.43, 94.20], j48: [93.32, 93.67, 93.85, 93.15], vars: [30, 20, 13, 8], total: 30 },
+  ames:  { zr: 20.20, knn: [58.16, 57.85, 55.05, 59.73], j48: [61.54, 61.26, 61.50, 58.98], vars: [80, 54, 37, 8], total: 80 }
+};
+const GLASS_REMOVED = { none: [], chi: [0, 4, 8], cfs: [4], wrap: [3, 4, 8] };
+/* Wdbc: índice = fila*10 + columna (fila 0 media, 1 error estándar, 2 peor caso) */
+const WDBC_REMOVED = {
+  none: [],
+  chi:  [4, 8, 9, 11, 14, 15, 18, 19, 24, 29],
+  cfs:  [0, 2, 4, 6, 8, 9, 11, 12, 13, 14, 15, 16, 17, 19, 25, 28, 29],
+  wrap: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 20, 24, 25, 26, 28]
+};
+const AMES_ALL = "MS_SubClass MS_Zoning Lot_Frontage Lot_Area Street Alley Lot_Shape Land_Contour Utilities Lot_Config Land_Slope Neighborhood Condition_1 Condition_2 Bldg_Type House_Style Overall_Qual Overall_Cond Year_Built Year_Remod_Add Roof_Style Roof_Matl Exterior_1st Exterior_2nd Mas_Vnr_Type Mas_Vnr_Area Exter_Qual Exter_Cond Foundation Bsmt_Qual Bsmt_Cond Bsmt_Exposure BsmtFin_Type_1 BsmtFin_SF_1 BsmtFin_Type_2 BsmtFin_SF_2 Bsmt_Unf_SF Total_Bsmt_SF Heating Heating_QC Central_Air Electrical First_Flr_SF Second_Flr_SF Low_Qual_Fin_SF Gr_Liv_Area Bsmt_Full_Bath Bsmt_Half_Bath Full_Bath Half_Bath Bedroom_AbvGr Kitchen_AbvGr Kitchen_Qual TotRms_AbvGrd Functional Fireplaces Fireplace_Qu Garage_Type Garage_Finish Garage_Cars Garage_Area Garage_Qual Garage_Cond Paved_Drive Wood_Deck_SF Open_Porch_SF Enclosed_Porch Three_season_porch Screen_Porch Pool_Area Pool_QC Fence Misc_Feature Misc_Val Mo_Sold Year_Sold Sale_Type Sale_Condition Longitude Latitude".split(' ');
+const AMES_REMOVED = {
+  chi: "Street Alley Land_Contour Utilities Lot_Config Land_Slope Condition_2 Bldg_Type Roof_Style Roof_Matl Exter_Cond BsmtFin_SF_2 Heating Low_Qual_Fin_SF Bsmt_Half_Bath Kitchen_AbvGr Functional Three_season_porch Screen_Porch Pool_Area Pool_QC Fence Misc_Feature Misc_Val Mo_Sold Year_Sold",
+  cfs: "Alley Utilities Land_Slope Condition_1 Condition_2 Bldg_Type House_Style Overall_Cond Year_Built Exterior_1st Exterior_2nd Exter_Cond Bsmt_Qual Bsmt_Cond Bsmt_Exposure BsmtFin_Type_1 BsmtFin_Type_2 BsmtFin_SF_2 Heating Central_Air Low_Qual_Fin_SF Bsmt_Full_Bath Bsmt_Half_Bath Half_Bath Bedroom_AbvGr Kitchen_AbvGr Functional Fireplaces Garage_Type Garage_Qual Paved_Drive Enclosed_Porch Three_season_porch Screen_Porch Pool_Area Pool_QC Misc_Feature Misc_Val Mo_Sold Year_Sold Sale_Type Sale_Condition Longitude",
+  wrap: "MS_SubClass MS_Zoning Lot_Frontage Lot_Area Street Alley Lot_Shape Land_Contour Utilities Lot_Config Land_Slope Condition_1 Condition_2 Bldg_Type House_Style Overall_Cond Year_Built Year_Remod_Add Roof_Style Roof_Matl Exterior_1st Exterior_2nd Mas_Vnr_Type Mas_Vnr_Area Exter_Qual Exter_Cond Bsmt_Qual Bsmt_Cond Bsmt_Exposure BsmtFin_Type_1 BsmtFin_SF_1 BsmtFin_Type_2 BsmtFin_SF_2 Bsmt_Unf_SF Total_Bsmt_SF Heating Heating_QC Central_Air Electrical Second_Flr_SF Low_Qual_Fin_SF Bsmt_Full_Bath Bsmt_Half_Bath Full_Bath Half_Bath Bedroom_AbvGr Kitchen_AbvGr Kitchen_Qual Functional Fireplaces Fireplace_Qu Garage_Finish Garage_Area Garage_Qual Garage_Cond Paved_Drive Wood_Deck_SF Open_Porch_SF Enclosed_Porch Three_season_porch Screen_Porch Pool_Area Pool_QC Fence Misc_Feature Misc_Val Mo_Sold Year_Sold Sale_Type Sale_Condition Longitude Latitude"
+};
+const AMES_KEEP = { none: new Set(AMES_ALL.map((_, i) => i)) };
+for (const m in AMES_REMOVED) {
+  const rem = new Set(AMES_REMOVED[m].split(' '));
+  AMES_KEEP[m] = new Set(AMES_ALL.map((n, i) => rem.has(n) ? -1 : i).filter(i => i >= 0));
+}
+
+/* ---------- utilidades ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+function E(tag, a = {}, p) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in a) {
+    if (k === 'style') Object.assign(e.style, a[k]);
+    else if (k === 'text') e.textContent = a[k];
+    else e.setAttribute(k, a[k]);
+  }
+  if (p) p.appendChild(e);
+  return e;
+}
+const METHODS = ['none', 'chi', 'cfs', 'wrap'];
+const C = { none: 'var(--none)', chi: 'var(--chi)', cfs: 'var(--cfs)', wrap: 'var(--wrap)' };
+const MNAME = { none: 'Sin selección', chi: 'Chi²', cfs: 'CFS', wrap: 'Wrapper' };
+const f1 = v => v.toFixed(1).replace('.', ',');
+const sgn = v => (v >= 0 ? '+' : '−') + f1(Math.abs(v));
+const icon = (p, m, x, y, s = 22) => E('use', { href: '#i-' + m, x, y, width: s, height: s, style: { color: C[m] } }, p);
+function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function dotGrid(p, n, cols, x0, y0, gap, r) {
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(E('circle', { cx: x0 + (i % cols) * gap, cy: y0 + Math.floor(i / cols) * gap, r, class: 'dot' }, p));
+  return out;
+}
+function chip(p, cx, yTop, text, kind, big) {
+  const fs = big ? 24 : 18, h = big ? 42 : 32, w = (big ? 26 : 20) + text.length * (big ? 14.5 : 11);
+  const g = E('g', { class: 'chipg' }, p);
+  E('rect', { x: cx - w / 2, y: yTop, width: w, height: h, rx: h / 2, class: 'chip-' + kind }, g);
+  E('text', { x: cx, y: yTop + h / 2 + fs * 0.36, 'text-anchor': 'middle', class: 'chip-t' + (big ? ' big' : ''), text }, g);
+  return g;
+}
+function countTo(el, a, b, dur = 1600, fmt = f1) {
+  const t0 = performance.now();
+  (function f(now) {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(a + (b - a) * e);
+    if (k < 1) requestAnimationFrame(f);
+  })(t0);
+}
+/* Una fila/bloque por método: aparece con su paso, primero encendida y luego se apagan las que elimina. */
+function methodRow(p, m, r) { return E('g', { 'data-show': r + 1, class: 'panel-row' }, p); }
+function litThenOff(dots, removed, m, on) {
+  dots.forEach((d, i) => {
+    d.classList.add('k-' + m);
+    d.style.transitionDelay = removed.has(i) ? '.7s' : '0s';
+    d.classList.toggle('off', on && removed.has(i));
+  });
+}
+
+/* ---------- gráfica de barras con panel de variables a la derecha ---------- */
+function barSlide(d, stages, late, panel) {
+  return {
+    build(svg, sec) {
+      const X0 = 140, X1 = 680, Y0 = 590, H = 400, gw = (X1 - X0) / 4, y = v => Y0 - H * v / 100;
+      [0, 25, 50, 75, 100].forEach(v => {
+        E('line', { x1: X0, x2: X1, y1: y(v), y2: y(v), class: 'grid' }, svg);
+        E('text', { x: X0 - 14, y: y(v) + 5, 'text-anchor': 'end', class: 't-axis', text: v }, svg);
+      });
+      E('line', { x1: X0, x2: X1, y1: y(d.zr), y2: y(d.zr), class: 'zr' }, svg);
+      E('text', { x: X1 + 10, y: y(d.zr) - 6, class: 't-small', text: 'ZeroR' }, svg);
+      E('text', { x: X1 + 10, y: y(d.zr) + 15, class: 't-mono-s', text: f1(d.zr) }, svg);
+      const bars = {}, labels = [];
+      METHODS.forEach((m, i) => {
+        const cx = X0 + gw * i + gw / 2;
+        ['knn', 'j48'].forEach(c => {
+          const v = d[c][i], x = c === 'knn' ? cx - 54 : cx + 4;
+          const g = E('g', { class: 'bar' }, svg);
+          E('rect', { x, y: y(v), width: 50, height: Y0 - y(v), class: 'fill', style: { fill: c === 'knn' ? C[m] : `url(#h-${m})`, stroke: C[m] } }, g);
+          E('text', { x: x + 25, y: y(v) - 10, 'text-anchor': 'middle', class: 't-val', text: f1(v) }, g);
+          bars[i + c] = { el: g, x: x + 25, top: y(v) };
+        });
+        const lab = E('g', { class: 'glab' }, svg);
+        icon(lab, m, cx - 11, 604);
+        E('text', { x: cx, y: 648, 'text-anchor': 'middle', class: 't-name', style: { fontSize: '18px' }, text: MNAME[m] }, lab);
+        E('text', { x: cx, y: 674, 'text-anchor': 'middle', class: 't-mono-s', text: `${d.vars[i]}/${d.total} var.` }, lab);
+        labels.push(lab);
+      });
+      E('line', { x1: X0, x2: X1, y1: Y0, y2: Y0, class: 'axis' }, svg);
+      stages.forEach(st => {
+        st.els = st.chips.map(ch => {
+          const b = bars[ch.k], h = ch.big ? 42 : 32;
+          return chip(svg, b.x + (ch.dx || 0), b.top - 30 - h, ch.t, ch.kind, ch.big);
+        });
+      });
+      sec.__bars = { bars, labels, panel: panel ? panel(svg) : null };
+    },
+    update(svg, step, sec) {
+      const { bars, labels, panel: pu } = sec.__bars;
+      METHODS.forEach((m, i) => {
+        ['knn', 'j48'].forEach(c => bars[i + c].el.classList.toggle('up', i < step && !(c === 'j48' && late && step < late)));
+        labels[i].classList.toggle('show', i < step);
+      });
+      let hl = null;
+      stages.forEach(st => { const on = step >= st.at; st.els.forEach(e => e.classList.toggle('show', on)); if (on) hl = st.hl; });
+      for (const k in bars) bars[k].el.classList.toggle('dim', !!hl && !hl.includes(k));
+      if (pu) pu(step);
+    }
+  };
+}
+
+/* Panel Glass: 9 óxidos, una fila por método */
+function glassPanel(svg) {
+  const el = ['RI', 'Na', 'Mg', 'Al', 'Si', 'K', 'Ca', 'Ba', 'Fe'], xs = i => 880 + i * 42, ys = [290, 360, 430, 500];
+  E('text', { x: 790, y: 180, class: 't-small', text: 'Variables que quedan' }, svg);
+  el.forEach((s, i) => {
+    E('text', { x: xs(i), y: 228, 'text-anchor': 'middle', class: 't-mono', style: { fontSize: '17px' }, text: s }, svg);
+    E('text', { x: xs(i), y: 249, 'text-anchor': 'middle', class: 't-mono-s', style: { fontSize: '12px' }, text: 'V' + (i + 1) }, svg);
+  });
+  E('rect', { x: xs(4) - 21, y: 266, width: 42, height: 258, rx: 21, 'data-show': 5, class: 'pulse', style: { fill: 'none', stroke: 'var(--bad)', strokeWidth: 3 } }, svg);
+  E('text', { x: xs(4), y: 556, 'text-anchor': 'middle', class: 't-lab', 'data-show': 5, style: { fill: 'var(--bad)' }, text: 'Si: fuera en los tres' }, svg);
+  const rows = METHODS.map((m, r) => {
+    const g = methodRow(svg, m, r), rem = new Set(GLASS_REMOVED[m]);
+    icon(g, m, 790, ys[r] - 11, 22);
+    E('text', { x: 820, y: ys[r] + 6, class: 't-mono-s', style: { fill: C[m] }, text: `${9 - rem.size}/9` }, g);
+    return { m, rem, dots: el.map((_, i) => E('circle', { cx: xs(i), cy: ys[r], r: 12, class: 'dot' }, g)) };
+  });
+  return step => rows.forEach(({ m, rem, dots }, r) => litThenOff(dots, rem, m, step >= r + 1));
+}
+
+/* Panel Wdbc: rejilla 3×10 (media / e.e. / peor × 10 medidas), un bloque por método */
+function wdbcPanel(svg) {
+  const cols = ['radio', 'textura', 'perímetro', 'área', 'suavidad', 'compacidad', 'concavidad', 'pts. cóncavos', 'simetría', 'fractal'];
+  const xs = i => 880 + i * 33, by = r => 236 + r * 88, dy = 19;
+  cols.forEach((c, i) => E('text', { x: xs(i) - 2, y: 214, transform: `rotate(-42 ${xs(i) - 2} 214)`, class: 't-lab', style: { fontSize: '14px' }, text: c }, svg));
+  [[0, 1], [2, 2]].forEach(([a, n]) => E('rect', { x: xs(a) - 14, y: by(0) - 14, width: 28 + (n - 1) * 33, height: by(3) + 2 * dy + 28 - by(0), rx: 14, style: { fill: 'none', stroke: 'var(--fg)', strokeOpacity: .4, strokeWidth: 1.5, strokeDasharray: '5 5' } }, svg));
+  ['media', 'e. est.', 'peor'].forEach((t, j) => E('text', { x: xs(9) + 16, y: by(0) + j * dy + 4, class: 't-mono-s', style: { fontSize: '11px' }, text: t }, svg));
+  E('text', { x: 1030, y: 614, 'text-anchor': 'middle', class: 't-lab', style: { fontSize: '15px' }, text: 'radio · perímetro · área ≈ el mismo dato' }, svg);
+  const blocks = METHODS.map((m, r) => {
+    const g = methodRow(svg, m, r), rem = new Set(WDBC_REMOVED[m]);
+    icon(g, m, 790, by(r) + 8, 22);
+    E('text', { x: 820, y: by(r) + 25, class: 't-mono-s', style: { fill: C[m] }, text: `${30 - rem.size}/30` }, g);
+    const dots = [];
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 10; i++) dots.push(E('circle', { cx: xs(i), cy: by(r) + j * dy, r: 7, class: 'dot' }, g));
+    return { m, rem, dots };
+  });
+  return step => blocks.forEach(({ m, rem, dots }, r) => litThenOff(dots, rem, m, step >= r + 1));
+}
+
+/* Panel Ames: 80 variables (10×8) por método, en 2×2 */
+function amesPanel(svg) {
+  const pos = [[795, 168], [1020, 168], [795, 405], [1020, 405]], gap = 19;
+  const blocks = METHODS.map((m, r) => {
+    const [x0, y0] = pos[r], g = methodRow(svg, m, r), keep = AMES_KEEP[m];
+    icon(g, m, x0, y0, 20);
+    E('text', { x: x0 + 26, y: y0 + 16, class: 't-name', style: { fontSize: '16px', fill: C[m] }, text: MNAME[m] }, g);
+    E('text', { x: x0 + 180, y: y0 + 16, 'text-anchor': 'end', class: 't-mono-s', style: { fill: 'var(--fg)' }, text: `${keep.size}/80` }, g);
+    const dots = dotGrid(g, 80, 10, x0 + 9, y0 + 44, gap, 5.5);
+    return { m, rem: new Set(AMES_ALL.map((_, i) => i).filter(i => !keep.has(i))), dots };
+  });
+  return step => blocks.forEach(({ m, rem, dots }, r) => {
+    litThenOff(dots, rem, m, step >= r + 1);
+    if (m === 'wrap') dots.forEach((d, i) => d.classList.toggle('hot', step >= 4 && !rem.has(i)));
+  });
+}
+
+/* ---------- velocímetro ---------- */
+function gauge(p, { cx, cy, r, min, max, major, minor }) {
+  const ang = v => Math.PI * (1 - (v - min) / (max - min));
+  const pt = (v, rr) => [cx + rr * Math.cos(ang(v)), cy - rr * Math.sin(ang(v))];
+  const [ax, ay] = pt(min, r), [bx, by] = pt(max, r);
+  E('path', { d: `M${ax} ${ay}A${r} ${r} 0 0 1 ${bx} ${by}`, style: { fill: 'none', stroke: 'var(--line)', strokeWidth: 18, strokeLinecap: 'round' } }, p);
+  for (let v = min; v <= max + 1e-9; v += minor) {
+    const isMaj = Math.abs((v - min) / major - Math.round((v - min) / major)) < 1e-6;
+    const [x1, y1] = pt(v, r - (isMaj ? 30 : 22)), [x2, y2] = pt(v, r - 14);
+    E('line', { x1, y1, x2, y2, style: { stroke: 'var(--muted)', strokeWidth: isMaj ? 2.5 : 1.2 } }, p);
+    if (isMaj) { const [tx, ty] = pt(v, r + 34); E('text', { x: tx, y: ty + 6, 'text-anchor': 'middle', class: 't-axis', text: v }, p); }
+  }
+  const deg = v => 180 * (v - min) / (max - min);
+  const needle = (v, style, cls) => {
+    const g = E('g', { class: cls || '', style: { transformOrigin: `${cx}px ${cy}px`, transform: `rotate(${deg(v)}deg)` } }, p);
+    E('line', { x1: cx, y1: cy, x2: cx - (r - 40), y2: cy, style }, g);
+    return g;
+  };
+  const sweep = (a, b, color) => {
+    const [x1, y1] = pt(a, r), [x2, y2] = pt(b, r);
+    return E('path', { d: `M${x1} ${y1}A${r} ${r} 0 0 ${b > a ? 1 : 0} ${x2} ${y2}`, pathLength: 1, class: 'sweep', style: { fill: 'none', stroke: color, strokeWidth: 18 } }, p);
+  };
+  const hub = () => E('circle', { cx, cy, r: 12, style: { fill: 'var(--fg)' } }, p);
+  return { deg, needle, sweep, hub };
+}
+/* Dos diales por dataset (J48 | 1NN). Base = sin selección; la aguja va al mejor método de selección (aunque sea peor). */
+const f2 = v => v.toFixed(2).replace('.', ',');
+const sgn2 = v => (v >= 0 ? '+' : '−') + f2(Math.abs(v));
+function twinDial(ds, { min, max, major }) {
+  const d = DATA[ds];
+  const sides = [['j48', 'J48', 340], ['knn', '1NN', 940]].map(([c, lab, cx]) => {
+    let bi = 1; for (let i = 2; i < 4; i++) if (d[c][i] > d[c][bi]) bi = i;
+    return { c, lab, cx, base: d[c][0], best: d[c][bi], m: METHODS[bi], vars: d.vars[bi] };
+  });
+  return {
+    build(svg, sec) {
+      E('line', { x1: 640, x2: 640, y1: 170, y2: 640, class: 'grid' }, svg);
+      sec.__td = sides.map((s, k) => {
+        const step = k + 1, cx = s.cx, cy = 440, diff = s.best - s.base;
+        const kind = diff > 0.005 ? 'good' : diff < -0.005 ? 'bad' : 'flat';
+        E('text', { x: cx, y: 196, 'text-anchor': 'middle', class: 't-disp', style: { fontSize: '30px' }, text: s.lab }, svg);
+        const g = gauge(svg, { cx, cy, r: 190, min, max, major, minor: 1 });
+        if (kind !== 'flat') g.sweep(s.base, s.best, `var(--${kind})`).setAttribute('data-show', step);
+        g.needle(s.base, { stroke: 'var(--muted)', strokeWidth: 4, strokeDasharray: '6 6' });
+        const live = g.needle(s.base, { stroke: C[s.m], strokeWidth: 7, strokeLinecap: 'round' }, 'needle');
+        g.hub();
+        const t = E('text', { x: cx, y: 530, 'text-anchor': 'middle', class: 't-big', style: { fontSize: '58px' } }, svg);
+        const num = E('tspan', { text: f2(s.base) }, t); E('tspan', { text: ' %', style: { fontSize: '28px', fill: 'var(--muted)' } }, t);
+        chip(svg, cx + 196, 490, sgn2(diff), kind, true).setAttribute('data-show', step);
+        const ml = E('g', { 'data-show': step }, svg);
+        E('text', { x: cx, y: 574, 'text-anchor': 'middle', class: 't-name', style: { fontSize: '19px', fill: C[s.m] }, text: `mejor selección: ${MNAME[s.m]} · ${s.vars}/${d.total} var.` }, ml);
+        E('line', { x1: cx - 120, x2: cx - 88, y1: 606, y2: 606, style: { stroke: 'var(--muted)', strokeWidth: 4, strokeDasharray: '6 6' } }, svg);
+        E('text', { x: cx - 78, y: 612, class: 't-lab', style: { fontSize: '16px' }, text: `sin selección · ${f2(s.base)} %` }, svg);
+        return { ...s, g, live, num, done: false };
+      });
+    },
+    update(svg, step, sec) {
+      sec.__td.forEach((s, k) => {
+        const on = step >= k + 1;
+        s.live.style.transform = `rotate(${s.g.deg(on ? s.best : s.base)}deg)`;
+        s.live.firstChild.style.stroke = on ? C[s.m] : 'var(--none)';
+        if (on && !s.done) { countTo(s.num, s.base, s.best, 1600, f2); s.done = true; }
+        else if (!on) { s.num.textContent = f2(s.base); s.done = false; }
+      });
+    }
+  };
+}
+
+/* ---------- animaciones por diapositiva ---------- */
+const A = {};
+
+A.hook = {
+  build(svg, sec) {
+    const keep = AMES_KEEP.wrap;
+    const d = dotGrid(svg, 80, 10, 716, 196, 52, 11);
+    const rem = d.map((_, i) => i).filter(i => !keep.has(i));
+    shuffle(rem, rng(11)).forEach((idx, k) => { d[idx].style.transitionDelay = (2.4 * Math.sqrt(k / rem.length)).toFixed(2) + 's'; });
+    sec.__d = { d, keep };
+  },
+  update(svg, step, sec) {
+    const { d, keep } = sec.__d;
+    d.forEach((c, i) => { c.classList.toggle('off', step >= 1 && !keep.has(i)); c.classList.toggle('hot', step >= 1 && keep.has(i)); });
+  }
+};
+
+A.measure = {
+  build(svg) {
+    const w = 130, gap = 20, x0 = (1280 - (5 * w + 4 * gap)) / 2;
+    for (let i = 0; i < 5; i++) {
+      const x = x0 + i * (w + gap);
+      E('rect', { x, y: 220, width: w, height: 84, rx: 10, class: 'fold', style: { animationDelay: (i * 1.2) + 's' } }, svg);
+      E('text', { x: x + w / 2, y: 336, 'text-anchor': 'middle', class: 't-mono-s', text: 'F' + (i + 1) }, svg);
+    }
+    E('rect', { x: 512, y: 364, width: 16, height: 16, rx: 3, style: { fill: 'var(--fg)' } }, svg);
+    E('text', { x: 536, y: 378, class: 't-lab', text: 'prueba' }, svg);
+    E('rect', { x: 640, y: 364, width: 16, height: 16, rx: 3, style: { fill: 'var(--bg2)', stroke: 'var(--muted)' } }, svg);
+    E('text', { x: 664, y: 378, class: 't-lab', text: 'entrenamiento' }, svg);
+    const z = E('g', { 'data-show': 1 }, svg);
+    [[296, 44], [340, 96], [384, 62]].forEach(([x, h], i) => E('rect', { x: x - 16, y: 596 - h, width: 32, height: h, rx: 3, style: { fill: i === 1 ? 'var(--fg)' : 'var(--line)' } }, z));
+    E('path', { d: 'M340 470v18', style: { stroke: 'var(--fg)', strokeWidth: 2.5 } }, z);
+    E('path', { d: 'M333 482l7 8 7-8', style: { fill: 'none', stroke: 'var(--fg)', strokeWidth: 2.5 } }, z);
+    E('text', { x: 340, y: 646, 'text-anchor': 'middle', class: 't-name', text: 'ZeroR' }, z);
+    const t = E('g', { 'data-show': 2 }, svg);
+    const N = [[640, 480], [596, 532], [684, 532], [570, 584], [622, 584], [710, 584]], L = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5]];
+    L.forEach(([a, b]) => E('line', { x1: N[a][0], y1: N[a][1], x2: N[b][0], y2: N[b][1], style: { stroke: 'var(--muted)', strokeWidth: 2 } }, t));
+    N.forEach(([x, y], i) => E('circle', { cx: x, cy: y, r: i < 3 ? 11 : 9, style: { fill: i < 3 ? 'var(--fg)' : 'var(--muted)' } }, t));
+    E('text', { x: 640, y: 646, 'text-anchor': 'middle', class: 't-name', text: 'J48' }, t);
+    const k = E('g', { 'data-show': 3 }, svg);
+    [[880, 500, 1], [905, 572, 0], [968, 486, 1], [1000, 560, 0], [948, 600, 0], [990, 512, 1]].forEach(([x, y, c]) => E('circle', { cx: x, cy: y, r: 8, style: { fill: c ? 'var(--fg)' : 'var(--muted)' } }, k));
+    E('line', { x1: 940, y1: 540, x2: 905, y2: 572, style: { stroke: 'var(--fg)', strokeWidth: 2, strokeDasharray: '4 4' } }, k);
+    E('circle', { cx: 940, cy: 540, r: 11, style: { fill: 'none', stroke: 'var(--fg)', strokeWidth: 3 } }, k);
+    E('text', { x: 940, y: 646, 'text-anchor': 'middle', class: 't-name', text: '1NN' }, k);
+  }
+};
+
+/* ---------- análisis exploratorio ---------- */
+/* Panel izquierdo: reparto de clases en barras */
+function classPanel(svg, items, { title = 'Clases', gap = 40, w = 120, note } = {}) {
+  const x0 = 64, y0 = 190, max = Math.max(...items.map(d => d[1]));
+  E('text', { x: x0, y: y0 - 16, class: 't-small', text: title }, svg);
+  items.forEach(([lab, n], k) => {
+    const y = y0 + k * gap, bw = Math.max(3, w * n / max);
+    E('text', { x: x0, y: y + 15, class: 't-lab', style: { fontSize: '16px', fill: 'var(--fg)' }, text: lab }, svg);
+    E('rect', { x: x0 + 196, y: y + 2, width: bw, height: 16, rx: 3, style: { fill: 'var(--none)' } }, svg);
+    E('text', { x: x0 + 204 + bw, y: y + 16, class: 't-mono-s', text: n }, svg);
+  });
+  if (note) E('text', { x: x0, y: y0 + items.length * gap + 22, class: 't-mono-s', text: note }, svg);
+  E('line', { x1: 470, x2: 470, y1: 170, y2: 610, class: 'grid' }, svg);
+}
+const mark = (p, x, y, ch, color, show) => E('text', { x, y, 'text-anchor': 'middle', 'data-show': show, style: { fill: color, font: '700 22px var(--f-mono)' }, text: ch }, p);
+
+A.glassEDA = {
+  build(svg) {
+    classPanel(svg, [['Ventana · flotado', 70], ['Ventana · no flotado', 76], ['Ventana de coche', 17], ['Envase', 13], ['Vajilla', 9], ['Faro', 29]],
+      { note: 'ZeroR: 35,5 % (siempre la clase mayor)' });
+    const el = ['RI', 'Na', 'Mg', 'Al', 'Si', 'K', 'Ca', 'Ba', 'Fe'], xs = i => 548 + i * 76, Y = 266;
+    const ints = [0, 3, 20, 1, 1, 14, 1, 82, 67];   // % de valores enteros (resumen de Weka): en Mg, K, Ba y Fe son ceros
+    el.forEach((t, i) => {
+      E('text', { x: xs(i), y: 214, 'text-anchor': 'middle', class: 't-mono', style: { fontSize: '19px' }, text: t }, svg);
+      E('text', { x: xs(i), y: 234, 'text-anchor': 'middle', class: 't-mono-s', style: { fontSize: '12px' }, text: 'V' + (i + 1) }, svg);
+      E('circle', { cx: xs(i), cy: Y, r: 15, class: 'dot k-none' }, svg);
+    });
+    // 1 · correlaciones (arcos bajo los puntos)
+    const g1 = E('g', { 'data-show': 1 }, svg);
+    const arc = (a, b, depth, st) => E('path', { d: `M${xs(a)} ${Y + 17}Q${(xs(a) + xs(b)) / 2} ${Y + 17 + depth} ${xs(b)} ${Y + 17}`, style: Object.assign({ fill: 'none' }, st) }, g1);
+    arc(0, 6, 180, { stroke: 'var(--fg)', strokeWidth: 5, strokeLinecap: 'round' });
+    [1, 3, 4].forEach(k => arc(0, k, 26 + k * 16, { stroke: 'var(--muted)', strokeWidth: 2.5, strokeDasharray: '6 5' }));
+    E('line', { x1: 548, x2: 584, y1: 402, y2: 402, style: { stroke: 'var(--fg)', strokeWidth: 5, strokeLinecap: 'round' } }, g1);
+    E('text', { x: 596, y: 408, class: 't-lab', style: { fontSize: '16px', fill: 'var(--fg)' }, text: 'RI–Ca: fuerte y directa' }, g1);
+    E('line', { x1: 548, x2: 584, y1: 432, y2: 432, style: { stroke: 'var(--muted)', strokeWidth: 2.5, strokeDasharray: '6 5' } }, g1);
+    E('text', { x: 596, y: 438, class: 't-lab', style: { fontSize: '16px' }, text: 'RI con Na, Al y Si: ligera e inversa' }, g1);
+    // 2 · muchos ceros
+    const g2 = E('g', { 'data-show': 2 }, svg), B0 = 604;
+    E('text', { x: 548, y: 474, class: 't-small', text: '% de valores enteros (= ceros)' }, g2);
+    ints.forEach((v, i) => {
+      const h = Math.max(2, v * 1.25), hot = v >= 10;
+      E('rect', { x: xs(i) - 16, y: B0 - h, width: 32, height: h, rx: 3, style: { fill: hot ? 'var(--fg)' : 'var(--dim)' } }, g2);
+      E('text', { x: xs(i), y: B0 - h - 8, 'text-anchor': 'middle', class: 't-mono-s', style: { fill: hot ? 'var(--fg)' : 'var(--muted)', fontSize: '14px' }, text: v + ' %' }, g2);
+    });
+    E('line', { x1: 524, x2: 1180, y1: B0, y2: B0, class: 'axis' }, g2);
+    // 3 · candidatas a eliminar
+    E('circle', { cx: xs(8), cy: Y, r: 22, 'data-show': 3, style: { fill: 'none', stroke: 'var(--bad)', strokeWidth: 3 } }, svg);
+    [0, 6].forEach(i => E('circle', { cx: xs(i), cy: Y, r: 22, 'data-show': 3, style: { fill: 'none', stroke: 'var(--cfs)', strokeWidth: 3, strokeDasharray: '5 4' } }, svg));
+    mark(svg, xs(8), 184, '✕', 'var(--bad)', 3); mark(svg, xs(0), 184, '?', 'var(--cfs)', 3); mark(svg, xs(6), 184, '?', 'var(--cfs)', 3);
+    // 4 · prometedoras
+    [2, 3, 7].forEach(i => { E('circle', { cx: xs(i), cy: Y, r: 15, 'data-show': 4, style: { fill: 'var(--good)' }, filter: 'url(#glow)' }, svg); mark(svg, xs(i), 184, '✓', 'var(--good)', 4); });
+    captions(svg, 860, 676, [
+      ['El índice de refracción y 8 óxidos describen cada vidrio', 0, 1],
+      ['RI y Ca casi forman una recta: dicen lo mismo', 1, 2],
+      ['Ba y Fe: la mayoría de los vidrios no tienen nada', 2, 3],
+      ['Candidatas: Fe (casi todo 0) y RI o Ca (repetidas)', 3, 4, 'var(--bad)'],
+      ['Prometedoras: Mg, Al y Ba separan los tipos de vidrio', 4, null, 'var(--good)']
+    ]);
+  }
+};
+
+A.wdbcEDA = {
+  build(svg, sec) {
+    classPanel(svg, [['Benigno', 357], ['Maligno', 212]], { gap: 46, note: 'ZeroR: 62,7 % (siempre «benigno»)' });
+    const cols = ['radio', 'textura', 'perímetro', 'área', 'suavidad', 'compacidad', 'concavidad', 'pts. cóncavos', 'simetría', 'fractal'];
+    const xs = i => 566 + i * 60, ys = [316, 372, 428];
+    cols.forEach((c, i) => E('text', { x: xs(i) - 4, y: 282, transform: `rotate(-38 ${xs(i) - 4} 282)`, class: 't-lab', style: { fontSize: '15px' }, text: c }, svg));
+    const rowLab = E('g', { 'data-show': 1 }, svg);
+    ['media', 'error est.', 'peor caso'].forEach((t, j) => E('text', { x: xs(9) + 30, y: ys[j] + 5, class: 't-mono-s', style: { fontSize: '14px', fill: 'var(--fg)' }, text: t }, rowLab));
+    const dots = [];
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 10; i++) dots.push(E('circle', { cx: xs(i), cy: ys[j], r: 13, class: 'dot', style: { transitionDelay: (j * 0.35) + 's' } }, svg));
+    // 2 · redundancia geométrica
+    const g2 = E('g', { 'data-show': 2 }, svg);
+    [[0, 1], [2, 2]].forEach(([a, n]) => E('rect', { x: xs(a) - 24, y: ys[0] - 26, width: 48 + (n - 1) * 60, height: ys[2] - ys[0] + 52, rx: 24, style: { fill: 'none', stroke: 'var(--cfs)', strokeWidth: 2.5, strokeDasharray: '6 5' } }, g2));
+    E('text', { x: xs(0) - 24, y: 500, class: 't-mono', style: { fontSize: '18px', fill: 'var(--cfs)', whiteSpace: 'pre' }, text: 'perímetro ≈ 2π·radio   ·   área ≈ π·radio²' }, g2);
+    // 3 · prometedoras
+    // 3 · lo que se ve en la columna «diagnosis» de la matriz (solo filas visibles: peor caso y 6 de error estándar)
+    const g3 = E('g', { 'data-show': 3 }, svg), at = k => [dots[k].getAttribute('cx'), dots[k].getAttribute('cy')];
+    [21, 24, 25, 26, 28, 29, 14, 15, 16, 17, 18, 19].forEach(k => { const [cx, cy] = at(k); E('circle', { cx, cy, r: 14, style: { fill: 'var(--bg)', opacity: .72 } }, g3); });
+    [23].forEach(k => { const [cx, cy] = at(k); E('circle', { cx, cy, r: 13, style: { fill: 'var(--good)' } }, g3); });
+    [20, 22].forEach(k => { const [cx, cy] = at(k); E('circle', { cx, cy, r: 15, style: { fill: 'none', stroke: 'var(--good)', strokeWidth: 3 } }, g3); });
+    [27].forEach(k => { const [cx, cy] = at(k); E('circle', { cx, cy, r: 13, style: { fill: 'var(--cfs)' } }, g3); });
+    E('text', { x: xs(9) + 30, y: ys[0] + 22, class: 't-lab', style: { fontSize: '12px' }, text: '(no se ve en la matriz)' }, g3);
+    [['● separa', 'var(--good)'], ['○ repite el área', 'var(--good)'], ['● a medias', 'var(--cfs)'], ['◌ se solapan', 'var(--muted)']].forEach(([t, c], k) =>
+      E('text', { x: xs(0) - 14 + k * 150, y: ys[2] + 48, class: 't-lab', style: { fontSize: '15px', fill: c }, text: t }, g3));
+    // 4 · calidad de los datos
+    chip(svg, 680, 540, '0 valores perdidos', 'good').setAttribute('data-show', 4);
+    chip(svg, 960, 540, '51–93 % de valores únicos', 'flat').setAttribute('data-show', 4);
+    captions(svg, 860, 676, [
+      ['30 variables continuas sobre el núcleo de las células', 0, 1],
+      ['= 10 propiedades × media, error estándar y peor caso', 1, 2],
+      ['Radio, perímetro y área dan casi el mismo dato', 2, 3, 'var(--cfs)'],
+      ['Separa el tamaño (basta una); los puntos cóncavos, a medias', 3, 4, 'var(--good)'],
+      ['No sobran variables: se repiten', 4, null, 'var(--good)']
+    ]);
+    sec.__eda = dots;
+  },
+  update(svg, step, sec) { sec.__eda.forEach(d => { d.classList.toggle('k-none', step >= 1); d.style.opacity = step >= 1 ? 1 : .35; }); }
+};
+
+A.amesEDA = {
+  build(svg, sec) {
+    // izquierda: la clase es el precio en 5 rangos
+    const x0 = 64, bw = 64, gp = 7;
+    E('text', { x: x0, y: 174, class: 't-small', text: 'Clase: precio de venta (dólares)' }, svg);
+    ['< 124k', '22k', '32k', '52k', '> 230k'].forEach((t, k) => {
+      const x = x0 + k * (bw + gp), mid = k > 0 && k < 4;
+      E('rect', { x, y: 190, width: bw, height: 48, rx: 8, style: { fill: mid ? 'var(--bg2)' : 'var(--dim)', stroke: mid ? 'var(--cfs)' : 'var(--line)', strokeWidth: 1.5 } }, svg);
+      E('text', { x: x + bw / 2, y: 220, 'text-anchor': 'middle', class: 't-mono', style: { fontSize: '14px' }, text: t }, svg);
+    });
+    ['123.950', '146.400', '178.200', '229.900'].forEach((t, k) => E('text', { x: x0 + (k + 1) * (bw + gp) - gp / 2, y: 260, 'text-anchor': 'middle', class: 't-mono-s', style: { fontSize: '12px' }, text: t }, svg));
+    E('text', { x: x0, y: 292, class: 't-lab', style: { fontSize: '15px' }, text: '≈ 20 % de las casas en cada rango' }, svg);
+    E('text', { x: x0, y: 314, class: 't-lab', style: { fontSize: '15px', fill: 'var(--cfs)' }, text: 'Rangos centrales estrechos' }, svg);
+    E('text', { x: x0, y: 340, class: 't-mono-s', text: 'ZeroR: 20,2 %' }, svg);
+    // 4 · pares que miden lo mismo (columna izquierda)
+    const g4 = E('g', { 'data-show': 4 }, svg);
+    E('text', { x: x0, y: 400, class: 't-small', text: 'Pares que miden casi lo mismo' }, g4);
+    [['Garage_Cars', 'Garage_Area'], ['Gr_Liv_Area', 'TotRms_AbvGrd'], ['Total_Bsmt_SF', 'First_Flr_SF'], ['Year_Built', 'Year_Remod_Add']].forEach(([a, b], k) => {
+      const y = 432 + k * 32;
+      E('text', { x: x0, y, class: 't-mono-s', style: { fill: 'var(--fg)', fontSize: '14px' }, text: a }, g4);
+      E('text', { x: x0 + 128, y, class: 't-mono-s', style: { fill: 'var(--cfs)', fontSize: '14px' }, text: '≈' }, g4);
+      E('text', { x: x0 + 148, y, class: 't-mono-s', style: { fill: 'var(--fg)', fontSize: '14px' }, text: b }, g4);
+    });
+    E('line', { x1: 470, x2: 470, y1: 170, y2: 610, class: 'grid' }, svg);
+    // derecha: 80 variables por tipo
+    const types = [['Nominales', 23], ['Ordinales', 23], ['Discretas', 14], ['Continuas', 20]], ry = k => 196 + k * 44;
+    const rows = types.map(([t, n], k) => {
+      E('text', { x: 500, y: ry(k) + 6, class: 't-name', style: { fontSize: '17px' }, text: t }, svg);
+      E('text', { x: 666, y: ry(k) + 6, 'text-anchor': 'end', class: 't-mono-s', style: { fill: 'var(--fg)' }, text: n }, svg);
+      return Array.from({ length: n }, (_, i) => E('circle', { cx: 690 + i * 19, cy: ry(k), r: 6.5, class: 'dot k-none' }, svg));
+    });
+    const g1 = E('g', { 'data-show': 1 }, svg);
+    E('rect', { x: 490, y: ry(1) - 18, width: 640, height: 36, rx: 18, style: { fill: 'none', stroke: 'var(--cfs)', strokeWidth: 2, strokeDasharray: '6 5' } }, g1);
+    E('text', { x: 1140, y: ry(1) + 6, class: 't-lab', style: { fontSize: '14px', fill: 'var(--cfs)' }, text: '→ nominal' }, g1);
+    // 2 · casi constantes
+    const g2 = E('g', { 'data-show': 2 }, svg);
+    E('text', { x: 500, y: 410, class: 't-small', text: 'Casi constantes' }, g2);
+    [['Street', '2 valores'], ['Utilities', '3 valores'], ['Alley', '3 valores'], ['Pool_QC', 'casi todo «sin piscina»']].forEach(([n, d], k) => {
+      const y = 440 + k * 34;
+      E('text', { x: 500, y, class: 't-mono-s', style: { fill: 'var(--fg)', fontSize: '15px' }, text: n }, g2);
+      E('text', { x: 606, y, class: 't-lab', style: { fontSize: '14px' }, text: d }, g2);
+    });
+    // 3 · muchos valores distintos (de 2 930 casas)
+    const g3 = E('g', { 'data-show': 3 }, svg);
+    E('text', { x: 860, y: 410, class: 't-small', text: 'Valores distintos (de 2 930)' }, g3);
+    [['Lot_Area', 1960], ['Gr_Liv_Area', 1292], ['Bsmt_Unf_SF', 1137], ['First_Flr_SF', 1083], ['Total_Bsmt_SF', 1058]].forEach(([n, v], k) => {
+      const y = 440 + k * 30, w = 150 * v / 2930;
+      E('text', { x: 860, y, class: 't-mono-s', style: { fill: 'var(--fg)', fontSize: '14px' }, text: n }, g3);
+      E('rect', { x: 990, y: y - 12, width: 150, height: 12, rx: 6, style: { fill: 'var(--dim)' } }, g3);
+      E('rect', { x: 990, y: y - 12, width: w, height: 12, rx: 6, style: { fill: 'var(--fg)' } }, g3);
+      E('text', { x: 1148, y, class: 't-mono-s', style: { fontSize: '13px' }, text: v.toLocaleString('es-ES') }, g3);
+    });
+    captions(svg, 860, 676, [
+      ['80 variables de cuatro tipos describen cada casa', 0, 1],
+      ['Weka lee las ordinales como nominales: se pierde el orden', 1, 2, 'var(--cfs)'],
+      ['Casi constantes: aportan muy poco, candidatas a eliminar', 2, 3, 'var(--bad)'],
+      ['Muchos valores distintos: un modelo puede memorizarlos', 3, 4],
+      ['Sin correlación visible, pero hay pares que se repiten', 4, null, 'var(--cfs)']
+    ]);
+    sec.__ames = rows;
+  },
+  update(svg, step, sec) { sec.__ames.forEach((r, k) => r.forEach(d => { d.style.opacity = step === 1 && k !== 1 ? .3 : 1; })); }
+};
+
+/* Texto de una línea que cambia en cada paso */
+function captions(svg, x, y, list) {
+  list.forEach(([text, show, hide, color]) => {
+    const a = { x, y, 'text-anchor': 'middle', class: 't-cap', 'data-show': show, text };
+    if (hide != null) a['data-hide'] = hide;
+    if (color) a.style = { fill: color };
+    E('text', a, svg);
+  });
+}
+
+A.chi = {
+  build(svg, sec) {
+    const score = [0.55, 0.9, 0.86, 0.35, 0.7, 0.2, 0.62, 0.48, 0.15, 0.75, 0.3, 0.42], low = new Set([3, 5, 8, 10]);
+    const xs = i => 255 + i * 70, Y = 520;
+    const bars = score.map((s, i) => E('rect', { x: xs(i) - 13, y: 488 - s * 220, width: 26, height: s * 220, rx: 3, class: 'sbar', style: { transitionDelay: (i * 0.2) + 's' } }, svg));
+    const dots = score.map((_, i) => E('circle', { cx: xs(i), cy: Y, r: 12, class: 'dot' }, svg));
+    const red = E('g', { 'data-show': 3 }, svg);
+    E('text', { x: (xs(1) + xs(2)) / 2, y: 262, 'text-anchor': 'middle', style: { fill: 'var(--bad)', font: '700 40px var(--f-mono)' }, text: '≈' }, red);
+    E('text', { x: xs(1), y: 568, 'text-anchor': 'end', class: 't-lab', text: 'radio', style: { fill: 'var(--fg)' } }, red);
+    E('text', { x: xs(2) + 6, y: 568, class: 't-lab', text: 'perímetro', style: { fill: 'var(--fg)' } }, red);
+    captions(svg, 640, 646, [
+      ['Cada punto es una variable', 0, 1],
+      ['Nota de cada variable, mirándola sola (valores ilustrativos)', 1, 2],
+      ['Se descarta siempre el peor tercio', 2, 3],
+      ['Dicen lo mismo y se queda con las dos: no ve relaciones', 3, null, 'var(--bad)']
+    ]);
+    const mag = E('g', { class: 'mag' }, svg);
+    E('circle', { cx: xs(0), cy: Y, r: 30, style: { fill: 'none', stroke: 'var(--fg)', strokeWidth: 3 } }, mag);
+    E('line', { x1: xs(0) + 21, y1: Y + 21, x2: xs(0) + 44, y2: Y + 44, style: { stroke: 'var(--fg)', strokeWidth: 7, strokeLinecap: 'round' } }, mag);
+    E('rect', { x: xs(0) - 40, y: Y - 11, width: 80, height: 22, rx: 4, 'data-show': 3, transform: `rotate(-12 ${xs(0)} ${Y})`, style: { fill: 'var(--bad)' } }, mag);
+    sec.__c = { bars, dots, low, mag, dx: xs(11) - xs(0) };
+  },
+  update(svg, step, sec) {
+    const { bars, dots, low, mag, dx } = sec.__c;
+    bars.forEach((b, i) => { b.classList.toggle('up', step >= 1); b.classList.toggle('off', step >= 2 && low.has(i)); });
+    dots.forEach((d, i) => { d.classList.toggle('off', step >= 2 && low.has(i)); d.classList.toggle('k-chi', step >= 2 && !low.has(i)); });
+    mag.style.transform = step >= 1 ? `translate(${dx}px,0)` : 'translate(0px,0)';
+  }
+};
+
+A.cfs = {
+  build(svg, sec) {
+    const X = 470, cls = [930, 300];
+    const F = [['concavidad', 168, 4], ['radio', 245, 6], ['perímetro', 300, 6], ['área', 355, 6], ['textura', 440, 2.5]];
+    const rel = F.map(([, y, w]) => E('line', { x1: X + 14, y1: y, x2: cls[0] - 50, y2: cls[1], class: 'rel', style: { strokeWidth: w } }, svg));
+    E('circle', { cx: cls[0], cy: cls[1], r: 48, style: { fill: 'var(--bg2)', stroke: 'var(--fg)', strokeWidth: 2.5 } }, svg);
+    E('text', { x: cls[0], y: cls[1] + 7, 'text-anchor': 'middle', class: 't-name', text: 'clase' }, svg);
+    const dots = F.map(([n, y]) => { E('text', { x: X - 26, y: y + 6, 'text-anchor': 'end', class: 't-lab', text: n }, svg); return E('circle', { cx: X, cy: y, r: 13, class: 'dot' }, svg); });
+    const arcs = E('g', { 'data-show': 1, style: { stroke: 'var(--cfs)', strokeWidth: 3, fill: 'none' } }, svg);
+    E('path', { d: `M${X + 12} 251Q${X + 46} 272 ${X + 12} 294` }, arcs);
+    E('path', { d: `M${X + 12} 306Q${X + 46} 327 ${X + 12} 349` }, arcs);
+    E('path', { d: `M${X + 14} 248Q${X + 92} 300 ${X + 14} 352` }, arcs);
+    E('text', { x: X + 106, y: 312, style: { fill: 'var(--cfs)', font: '700 30px var(--f-mono)', stroke: 'none' }, text: '≈' }, arcs);
+    captions(svg, 640, 512, [
+      ['Grosor de la línea = relación con la clase (CFS lo premia)', 0, 1],
+      ['Radio, perímetro y área se parecen entre sí (CFS lo castiga)', 1, 2, 'var(--cfs)'],
+      ['Se queda con una sola: el área', 2, 3, 'var(--cfs)']
+    ]);
+    const land = E('g', { 'data-show': 3 }, svg);
+    const fy = x => 690 - (16 + 75 * Math.exp(-(((x - 380) / 95) ** 2)) + 160 * Math.exp(-(((x - 860) / 120) ** 2)));
+    let d = `M150 690`; for (let x = 150; x <= 1130; x += 10) d += `L${x} ${fy(x).toFixed(1)}`; d += 'L1130 690Z';
+    E('path', { d, style: { fill: 'var(--bg2)', stroke: 'var(--muted)', strokeWidth: 2 } }, land);
+    E('text', { x: 160, y: 520, class: 't-small', text: 'Calidad del subconjunto' }, land);
+    E('circle', { cx: 380, cy: fy(380) - 11, r: 10, style: { fill: 'var(--fg)' } }, land);
+    E('text', { x: 380, y: fy(380) - 34, 'text-anchor': 'middle', class: 't-lab', text: 'voraz: se atasca' }, land);
+    E('text', { x: 860, y: fy(860) - 44, 'text-anchor': 'middle', class: 't-lab', style: { fill: 'var(--cfs)' }, text: 'genético: llega más alto' }, land);
+    [200, 300, 520, 640, 760, 990, 1080].forEach((x, i) => {
+      const tx = 860 + (i - 3) * 16, y0 = fy(x) - 10, ty = fy(tx) - 10;
+      E('circle', { cx: x, cy: y0, r: 8, class: 'pop', 'data-show': 3, style: { '--dx': (tx - x) + 'px', '--dy': (ty - y0) + 'px' } }, land);
+    });
+    sec.__f = { rel, dots };
+  },
+  update(svg, step, sec) {
+    const { rel, dots } = sec.__f, gone = new Set([1, 2]);
+    dots.forEach((d, i) => { d.classList.toggle('off', step >= 2 && gone.has(i)); d.classList.toggle('k-cfs', step >= 2 && !gone.has(i)); });
+    rel.forEach((r, i) => { r.classList.toggle('off', step >= 2 && gone.has(i)); r.classList.toggle('k', step >= 2 && !gone.has(i)); });
+  }
+};
+
+A.wrap = {
+  build(svg, sec) {
+    const cx = 330, cy = 420, R = 140;
+    E('circle', { cx, cy, r: R, style: { fill: 'none', stroke: 'var(--line)', strokeWidth: 3, strokeDasharray: '8 8' } }, svg);
+    const orb = E('g', { class: 'orbit', style: { transformOrigin: `${cx}px ${cy}px` } }, svg);
+    E('circle', { cx, cy: cy - R, r: 8, style: { fill: 'var(--wrap)' }, filter: 'url(#glow)' }, orb);
+    const node = (a, label) => {
+      const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+      E('circle', { cx: x, cy: y, r: 48, style: { fill: 'var(--bg2)', stroke: 'var(--wrap)', strokeWidth: 2.5 } }, svg);
+      E('text', { x, y: y + 78, 'text-anchor': 'middle', class: 't-lab', text: label }, svg);
+      return [x, y];
+    };
+    const [sx, sy] = node(-Math.PI / 2, 'subconjunto');
+    [[-12, -12], [12, -12], [-12, 12], [12, 12]].forEach(([dx, dy], i) => E('circle', { cx: sx + dx, cy: sy + dy, r: 8, class: 'blink', style: { fill: 'var(--wrap)', animationDelay: (-i * 0.75) + 's' } }, svg));
+    const [kx, ky] = node(Math.PI / 6, '1NN');
+    [[-18, -14], [16, -16], [14, 18]].forEach(([dx, dy]) => E('circle', { cx: kx + dx, cy: ky + dy, r: 6, style: { fill: 'var(--muted)' } }, svg));
+    E('line', { x1: kx - 4, y1: ky + 2, x2: kx - 18, y2: ky - 14, style: { stroke: 'var(--fg)', strokeWidth: 2 } }, svg);
+    E('circle', { cx: kx - 4, cy: ky + 2, r: 8, style: { fill: 'none', stroke: 'var(--fg)', strokeWidth: 2.5 } }, svg);
+    const [mx, my] = node(Math.PI * 5 / 6, 'acierto');
+    E('path', { d: `M${mx - 26} ${my + 12}A26 26 0 0 1 ${mx + 26} ${my + 12}`, style: { fill: 'none', stroke: 'var(--muted)', strokeWidth: 5, strokeLinecap: 'round' } }, svg);
+    const wg = E('g', { class: 'wig', style: { transformOrigin: `${mx}px ${my + 12}px` } }, svg);
+    E('line', { x1: mx, y1: my + 12, x2: mx, y2: my - 12, style: { stroke: 'var(--fg)', strokeWidth: 3, strokeLinecap: 'round' } }, wg);
+    const tree = E('g', { 'data-show': 1 }, svg);
+    const levels = [1, 8, 16, 24, 32], ys = [200, 290, 380, 470, 560], X0 = 650, X1 = 1200;
+    const pos = levels.map((n, l) => Array.from({ length: n }, (_, j) => [n === 1 ? (X0 + X1) / 2 : X0 + (X1 - X0) * j / (n - 1), ys[l]]));
+    const parent = (l, j) => Math.floor(j * levels[l - 1] / levels[l]);
+    const kept = [new Set([0])];
+    for (let l = 1; l < levels.length; l++) {
+      const cand = []; for (let j = 0; j < levels[l]; j++) if (kept[l - 1].has(parent(l, j))) cand.push(j);
+      const mid = Math.max(0, Math.floor(cand.length / 2) - 1); kept.push(new Set(cand.slice(mid, mid + 3)));
+    }
+    const nodes = [], edges = [];
+    for (let l = 1; l < levels.length; l++) pos[l].forEach(([x, y], j) => {
+      const [px, py] = pos[l - 1][parent(l, j)];
+      const e = E('line', { x1: px, y1: py, x2: x, y2: y, class: 'te', style: { transitionDelay: (l * 0.28 + j * 0.008).toFixed(3) + 's' } }, tree);
+      edges.push({ e, k: kept[l].has(j) && kept[l - 1].has(parent(l, j)) });
+    });
+    pos.forEach((row, l) => row.forEach(([x, y], j) => {
+      const n = E('circle', { cx: x, cy: y, r: l === 0 ? 10 : 7, class: 'tn', style: { transitionDelay: (l * 0.28 + j * 0.008).toFixed(3) + 's' } }, tree);
+      nodes.push({ n, k: kept[l].has(j) });
+    }));
+    E('text', { x: (X0 + X1) / 2, y: 630, 'text-anchor': 'middle', class: 't-name', 'data-show': 1, 'data-hide': 2, text: 'BestFirst: se dispara' }, svg);
+    E('text', { x: (X0 + X1) / 2, y: 630, 'text-anchor': 'middle', class: 't-name', 'data-show': 2, style: { fill: 'var(--wrap)' }, text: 'LinearForward: solo k candidatos' }, svg);
+    sec.__w = { nodes, edges };
+  },
+  update(svg, step, sec) {
+    const { nodes, edges } = sec.__w;
+    nodes.forEach(({ n, k }) => { n.classList.toggle('up', step >= 1); n.classList.toggle('k', step >= 2 && k); n.classList.toggle('x', step >= 2 && !k); });
+    edges.forEach(({ e, k }) => { e.classList.toggle('up', step >= 1); e.classList.toggle('k', step >= 2 && k); e.classList.toggle('x', step >= 2 && !k); });
+  }
+};
+
+A.glassBars = barSlide(DATA.glass, [
+  { at: 5, hl: ['0knn', '3knn', '0j48', '2j48'], chips: [{ k: '3knn', t: '+7,9', kind: 'good', big: true }, { k: '2j48', t: '+5,1', kind: 'good' }] }
+], null, glassPanel);
+A.wdbcBars = barSlide(DATA.wdbc, [
+  { at: 5, hl: ['0knn', '1knn', '2knn', '3knn'], chips: [{ k: '0knn', t: 'mejor', kind: 'best' }, { k: '1knn', t: '−1,6', kind: 'bad' }, { k: '2knn', t: '−0,9', kind: 'bad' }, { k: '3knn', t: '−2,1', kind: 'bad' }] }
+], null, wdbcPanel);
+A.amesBars = barSlide(DATA.ames, [
+  { at: 5, hl: ['0knn', '3knn'], chips: [{ k: '3knn', t: '+1,6', kind: 'good', dx: -12 }] },
+  { at: 6, hl: ['0knn', '3knn', '0j48', '3j48'], chips: [{ k: '3j48', t: '−2,6', kind: 'bad', dx: 12 }] }
+], 6, amesPanel);
+
+A.glassDial = twinDial('glass', { min: 60, max: 80, major: 5 });
+A.wdbcDial = twinDial('wdbc', { min: 90, max: 100, major: 2 });
+
+/* Espacio ROC: mini mapa completo (0–1) a la izquierda y zoom a la esquina superior izquierda */
+A.roc = {
+  build(svg, sec) {
+    const FX = [0.04, 0.15], TY = [0.5, 1.02], X0 = 340, X1 = 1180, Y0 = 590, Y1 = 170;
+    const px = f => X0 + (X1 - X0) * (f - FX[0]) / (FX[1] - FX[0]), py = t => Y0 - (Y0 - Y1) * (t - TY[0]) / (TY[1] - TY[0]);
+    // mini mapa
+    const ix = 70, iy = 200, is = 170, ipx = f => ix + is * f, ipy = t => iy + is * (1 - t);
+    E('text', { x: ix, y: iy - 16, class: 't-small', text: 'ROC completo' }, svg);
+    E('rect', { x: ix, y: iy, width: is, height: is, style: { fill: 'var(--bg2)', stroke: 'var(--muted)', strokeWidth: 1.2 } }, svg);
+    E('line', { x1: ipx(0), y1: ipy(0), x2: ipx(1), y2: ipy(1), style: { stroke: 'var(--muted)', strokeWidth: 1.5, strokeDasharray: '4 4' } }, svg);
+    E('text', { x: ipx(.62), y: ipy(.5), class: 't-lab', style: { fontSize: '14px' }, transform: `rotate(-45 ${ipx(.62)} ${ipy(.5)})`, text: 'azar' }, svg);
+    E('text', { x: ix + is / 2, y: iy + is + 22, 'text-anchor': 'middle', class: 't-mono-s', style: { fontSize: '12px' }, text: 'FP rate 0 → 1' }, svg);
+    const zr = { x: ipx(FX[0]), y: ipy(TY[1]), w: ipx(FX[1]) - ipx(FX[0]), h: ipy(TY[0]) - ipy(TY[1]) };
+    E('line', { x1: zr.x + zr.w, y1: zr.y, x2: X0, y2: Y1, style: { stroke: 'var(--good)', strokeOpacity: .35, strokeWidth: 1.2 } }, svg);
+    E('line', { x1: zr.x + zr.w, y1: zr.y + zr.h, x2: X0, y2: Y0, style: { stroke: 'var(--good)', strokeOpacity: .35, strokeWidth: 1.2 } }, svg);
+    E('rect', { x: zr.x, y: zr.y, width: zr.w, height: zr.h, style: { fill: 'var(--good)', fillOpacity: .18, stroke: 'var(--good)', strokeWidth: 2 } }, svg);
+    E('text', { x: ix, y: iy + is + 50, class: 't-lab', style: { fontSize: '14px', fill: 'var(--good)' }, text: 'zoom: esquina' }, svg);
+    E('text', { x: ix, y: iy + is + 68, class: 't-lab', style: { fontSize: '14px', fill: 'var(--good)' }, text: 'superior izquierda' }, svg);
+    // ejes del zoom
+    [0.06, 0.08, 0.10, 0.12, 0.14].forEach(v => {
+      E('line', { x1: px(v), x2: px(v), y1: Y1, y2: Y0, class: 'grid' }, svg);
+      E('text', { x: px(v), y: Y0 + 24, 'text-anchor': 'middle', class: 't-axis', text: v.toFixed(2).replace('.', ',') }, svg);
+    });
+    [0.5, 0.6, 0.7, 0.8, 0.9, 1.0].forEach(v => {
+      E('line', { x1: X0, x2: X1, y1: py(v), y2: py(v), class: 'grid' }, svg);
+      E('text', { x: X0 - 12, y: py(v) + 5, 'text-anchor': 'end', class: 't-axis', text: v.toFixed(1).replace('.', ',') }, svg);
+    });
+    E('rect', { x: X0, y: Y1, width: X1 - X0, height: Y0 - Y1, style: { fill: 'none', stroke: 'var(--muted)', strokeWidth: 1.2 } }, svg);
+    E('text', { x: (X0 + X1) / 2, y: Y0 + 50, 'text-anchor': 'middle', class: 't-lab', style: { fontSize: '16px' }, text: 'FP rate · falsos positivos (ponderado)' }, svg);
+    E('text', { x: X0 - 54, y: (Y0 + Y1) / 2, transform: `rotate(-90 ${X0 - 54} ${(Y0 + Y1) / 2})`, 'text-anchor': 'middle', class: 't-lab', style: { fontSize: '16px' }, text: 'TP rate · aciertos (ponderado)' }, svg);
+    E('text', { x: X0, y: Y1 - 12, class: 't-name', style: { fill: 'var(--good)', fontSize: '18px' }, text: '↖ mejor' }, svg);
+    // grupos por dataset
+    const order = ['wdbc', 'glass', 'ames'], NAME = { wdbc: 'Wdbc', glass: 'Glass', ames: 'Ames' };
+    const lab = { wdbc: [0.092, 0.935], glass: [0.128, 0.735], ames: [0.118, 0.585] };
+    const groups = {};
+    order.forEach((ds, k) => {
+      const g = E('g', { 'data-show': k + 1 }, svg);
+      E('text', { x: px(lab[ds][0]), y: py(lab[ds][1]), class: 't-disp', style: { fontSize: '24px', fill: 'var(--muted)' }, text: NAME[ds] }, g);
+      groups[ds] = g;
+    });
+    const pts = ROC.map(([ds, m, c, fpr]) => {
+      const tpr = DATA[ds][c][METHODS.indexOf(m)] / 100, cx = px(fpr), cy = py(tpr);
+      const el = c === 'knn'
+        ? E('circle', { cx, cy, r: 9, style: { fill: C[m], stroke: 'var(--bg)', strokeWidth: 1.5 } }, groups[ds])
+        : E('circle', { cx, cy, r: 8, style: { fill: 'var(--bg)', stroke: C[m], strokeWidth: 3.5 } }, groups[ds]);
+      el.style.transition = 'opacity .5s';
+      return { ds, m, c, tpr, el, cx, cy };
+    });
+    // mejor de cada dataset (el más alto: más aciertos y, aquí, también menos falsos positivos)
+    const tags = E('g', { 'data-show': 4 }, svg);
+    const best = order.map(ds => pts.filter(p => p.ds === ds).reduce((a, b) => (b.tpr > a.tpr ? b : a)));
+    best.forEach(b => {
+      E('circle', { cx: b.cx, cy: b.cy, r: 17, class: 'pulse', style: { fill: 'none', stroke: 'var(--fg)', strokeWidth: 2.5 } }, tags);
+      const left = b.ds === 'ames';
+      E('text', { x: left ? b.cx - 26 : b.cx - 6, y: left ? b.cy + 6 : b.cy - 26, 'text-anchor': left ? 'end' : 'start', class: 't-name', style: { fontSize: '16px', fill: C[b.m] }, text: `${MNAME[b.m]} · ${b.c === 'knn' ? '1NN' : 'J48'} · ${f1(b.tpr * 100)} %` }, tags);
+    });
+    captions(svg, 760, 694, [
+      ['Arriba a la izquierda: más aciertos y menos falsos positivos', 0, 1],
+      ['Wdbc: todos pegados a la esquina', 1, 2],
+      ['Glass: el más disperso, el método sí importa', 2, 3],
+      ['Ames: el más difícil, todos muy juntos', 3, 4],
+      ['Pesa más el dataset que el método de selección', 4, null, 'var(--good)']
+    ]);
+    sec.__roc = { pts, best };
+  },
+  update(svg, step, sec) {
+    const { pts, best } = sec.__roc;
+    pts.forEach(p => { p.el.style.opacity = step >= 4 && !best.includes(p) ? .3 : 1; });
+  }
+};
+
+A.amesDial = twinDial('ames', { min: 50, max: 70, major: 5 });
+
+A.winners = {
+  build(svg) {
+    const cells = [[['cfs', 70.56], ['wrap', 77.57]], [['cfs', 93.85], ['none', 96.31]], [['none', 61.54], ['wrap', 59.73]]];
+    const colX = [300, 520], rowY = [200, 330, 460], W = 200, H = 104;
+    ['J48', '1NN'].forEach((c, i) => E('text', { x: colX[i] + W / 2, y: 184, 'text-anchor': 'middle', class: 't-mono', style: { fill: 'var(--muted)', fontSize: '18px' }, text: c }, svg));
+    ['Glass', 'Wdbc', 'Ames'].forEach((n, r) => {
+      E('text', { x: 278, y: rowY[r] + 62, 'text-anchor': 'end', class: 't-disp', text: n }, svg);
+      cells[r].forEach(([m, v], c) => {
+        const x = colX[c], y = rowY[r];
+        E('rect', { x, y, width: W, height: H, rx: 14, style: { fill: 'none', stroke: 'var(--line)', strokeWidth: 1.5, strokeDasharray: '6 6' } }, svg);
+        const g = E('g', { 'data-show': r + 1 }, svg);
+        E('rect', { x, y, width: W, height: H, rx: 14, style: { fill: C[m], fillOpacity: .17, stroke: C[m], strokeWidth: 2 } }, g);
+        icon(g, m, x + 16, y + 16, 24);
+        E('text', { x: x + 50, y: y + 35, class: 't-name', style: { fill: C[m], fontSize: '18px' }, text: MNAME[m] }, g);
+        E('text', { x: x + 16, y: y + 86, class: 't-mono', style: { fontSize: '32px' }, text: f1(v) + ' %' }, g);
+      });
+    });
+    const tk = E('g', { 'data-show': 4 }, svg);
+    E('text', { x: 820, y: 360, class: 't-disp', style: { fontSize: '40px' }, text: 'Ningún color domina' }, tk);
+    E('text', { x: 822, y: 404, class: 't-lab', style: { fontSize: '22px' }, text: 'No hay un método ganador universal:' }, tk);
+    E('text', { x: 822, y: 434, class: 't-lab', style: { fontSize: '22px' }, text: 'depende del dataset y del clasificador' }, tk);
+  }
+};
+
+/* Conclusiones por método: medias de los tres datasets, calculadas de DATA */
+A.concl = {
+  build(svg) {
+    const sets = ['glass', 'wdbc', 'ames'], avg = a => a.reduce((s, v) => s + v, 0) / a.length;
+    const info = {
+      chi:  { cost: 1, lines: ['Recorta un tercio casi gratis,', 'pero no ve redundancias'] },
+      cfs:  { cost: 2, lines: ['Quita redundancia y es el mejor', 'con J48; falla con 1NN en Ames'] },
+      wrap: { cost: 3, lines: ['El que más recorta y gana con 1NN,', 'pero sesgado a su clasificador'] }
+    };
+    ['chi', 'cfs', 'wrap'].forEach((m, k) => {
+      const i = METHODS.indexOf(m), x0 = 96 + k * 372, w = 340;
+      const kept = avg(sets.map(s => DATA[s].vars[i] / DATA[s].total));
+      const dk = avg(sets.map(s => DATA[s].knn[i] - DATA[s].knn[0]));
+      const dj = avg(sets.map(s => DATA[s].j48[i] - DATA[s].j48[0]));
+      const g = E('g', { 'data-show': k + 1 }, svg);
+      E('rect', { x: x0, y: 150, width: w, height: 440, rx: 18, style: { fill: C[m], fillOpacity: .07, stroke: C[m], strokeOpacity: .55, strokeWidth: 1.5 } }, g);
+      icon(g, m, x0 + 24, 176, 30);
+      E('text', { x: x0 + 66, y: 201, class: 't-disp', style: { fill: C[m] }, text: MNAME[m] }, g);
+      // variables conservadas
+      E('text', { x: x0 + 24, y: 252, class: 't-small', text: 'Variables que conserva' }, g);
+      E('text', { x: x0 + w - 24, y: 254, 'text-anchor': 'end', class: 't-mono', style: { fill: C[m] }, text: Math.round(kept * 100) + ' %' }, g);
+      E('rect', { x: x0 + 24, y: 270, width: w - 48, height: 12, rx: 6, style: { fill: 'var(--dim)' } }, g);
+      E('rect', { x: x0 + 24, y: 270, width: (w - 48) * kept, height: 12, rx: 6, class: 'kbar', style: { fill: C[m] } }, g);
+      // acierto medio
+      E('text', { x: x0 + 24, y: 330, class: 't-small', text: 'Acierto vs. sin selección' }, g);
+      [['1NN', dk], ['J48', dj]].forEach(([lab, v], r) => {
+        const y = 352 + r * 48;
+        E('text', { x: x0 + 24, y: y + 22, class: 't-mono', style: { fontSize: '20px' }, text: lab }, g);
+        const kind = v > 0.05 ? 'good' : v < -0.05 ? 'bad' : 'flat';
+        const c = chip(g, x0 + 150, y, sgn(v), kind, false); c.classList.add('on');
+      });
+      // coste
+      E('text', { x: x0 + 24, y: 472, class: 't-small', text: 'Coste' }, g);
+      for (let p = 0; p < 3; p++) E('circle', { cx: x0 + 120 + p * 26, cy: 467, r: 8, style: { fill: p < info[m].cost ? C[m] : 'var(--dim)' } }, g);
+      // veredicto
+      info[m].lines.forEach((t, j) => E('text', { x: x0 + 24, y: 526 + j * 26, class: 't-lab', style: { fill: 'var(--fg)', fontSize: '17px' }, text: t }, g));
+    });
+    const last = E('g', { 'data-show': 4 }, svg);
+    E('text', { x: 640, y: 646, 'text-anchor': 'middle', class: 't-cap', style: { fontSize: '23px' }, text: '1NN es el que más gana al seleccionar; J48 ya selecciona al crecer el árbol' }, last);
+    E('text', { x: 640, y: 678, 'text-anchor': 'middle', class: 't-lab', style: { fontSize: '15px' }, text: 'Medias de Glass, Wdbc y Ames' }, last);
+  }
+};
+
+A.end = {
+  build(svg) {
+    const keep = AMES_KEEP.wrap;
+    dotGrid(svg, 80, 10, 716, 196, 52, 11).forEach((d, i) => d.classList.add(keep.has(i) ? 'k-wrap' : 'off'));
+  }
+};
+
+/* ---------- leyenda (cadena de métodos / colores fijos) ---------- */
+function legend(sec) {
+  const mode = sec.dataset.legend; if (!mode) return;
+  const chipH = (m, cls) => `<span class="lg-chip ${cls}" style="--c:${C[m]}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${m}"/></svg>${MNAME[m]}</span>`;
+  let html = '';
+  if (mode.startsWith('chain-')) {
+    const cur = mode.slice(6), order = ['chi', 'cfs', 'wrap'], ci = order.indexOf(cur);
+    html = `<div class="lg-row">${order.map((m, i) => chipH(m, i === ci ? 'cur' : i > ci ? 'dim' : '')).join('<span class="lg-arrow">→</span>')}</div>`;
+  } else {
+    html = `<div class="lg-row">${['none', 'chi', 'cfs', 'wrap'].map(m => chipH(m, '')).join('')}</div>`;
+    if (mode === 'bars') html += `<div class="lg-row"><svg class="lg-sw" viewBox="0 0 26 14"><rect width="26" height="14" rx="2" style="fill:var(--fg)"/></svg>1NN<svg class="lg-sw" viewBox="0 0 26 14"><rect width="26" height="14" rx="2" style="fill:url(#h-fg);stroke:var(--fg)"/></svg>J48</div>`;
+    if (mode === 'roc') html += `<div class="lg-row"><svg class="lg-sw" viewBox="0 0 26 18" style="height:18px"><circle cx="13" cy="9" r="7" style="fill:var(--fg)"/></svg>1NN<svg class="lg-sw" viewBox="0 0 26 18" style="height:18px"><circle cx="13" cy="9" r="6" style="fill:none;stroke:var(--fg);stroke-width:3"/></svg>J48</div>`;
+  }
+  const div = document.createElement('div'); div.className = 'legend'; div.innerHTML = html; sec.appendChild(div);
+}
+
+/* ---------- motor de pasos ---------- */
+function apply(sec, step) {
+  sec.dataset.step = step;
+  sec.querySelectorAll('[data-show],[data-hide]').forEach(e => {
+    const s = +(e.dataset.show || 0), h = e.dataset.hide ? +e.dataset.hide : Infinity;
+    e.classList.toggle('on', step >= s && step < h);
+  });
+  const a = A[sec.dataset.anim]; if (a && a.update) a.update(sec.__svg, step, sec);
+}
+const sections = [...document.querySelectorAll('.reveal .slides > section')];
+const $ = id => document.getElementById(id);
+
+/* =====================================================================
+   MANDO A DISTANCIA
+   PC  → abre el QR; pregunta a /api/remote por órdenes y publica en qué diapositiva está.
+   Móvil (?mando=SALA) → envía "next"/"prev" y muestra título, pasos y notas.
+   Solo aparece si /api/remote existe (desplegado en Vercel con Upstash).
+   ===================================================================== */
+const API = '/api/remote';
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+function newRoom() { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = new Uint8Array(8); crypto.getRandomValues(r); return [...r].map(x => a[x % a.length]).join(''); }
+async function call(method, params) {
+  const r = await fetch(method === 'GET' ? API + '?' + new URLSearchParams(params) : API,
+    method === 'GET' ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2400); }
+function loadScript(src) { return new Promise((ok, ko) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = ko; document.head.appendChild(e); }); }
+
+let remotePush = () => {};
+let api;
+function sync() {
+  const s = api.getCurrentSlide();
+  if (s) apply(s, s.querySelectorAll('.fragment.visible').length);
+  remotePush();
+}
+
+function PresenterRemote() {
+  let room = store.get('mando-sala') || newRoom(), after = -1, on = false, paired = false, lastCmd = 0, sendT = null, lastSent = '';
+  store.set('mando-sala', room);
+  const phoneUrl = () => `${location.origin}${location.pathname}?mando=${room}`;
+  const status = (txt, cls) => { const e = $('qr-status'); e.textContent = txt; e.className = 'qr-status' + (cls ? ' ' + cls : ''); };
+  const delay = () => document.hidden ? 2000 : !paired ? 1000 : (Date.now() - lastCmd < 20 * 60e3 ? 200 : 2500);
+  function run(cmd) {
+    lastCmd = Date.now();
+    if (cmd === 'hello') {
+      if (!paired) toast('Mando conectado');
+      paired = true; status('Móvil conectado ✓', 'ok');
+      setTimeout(closePanel, 900); push(true);
+    } else if (cmd === 'next') api.next();
+    else if (cmd === 'prev') api.prev();
+  }
+  async function poll() {
+    if (!on) return;
+    try {
+      const j = await call('GET', { room, after });
+      const first = after < 0; after = j.next;
+      if (!first) j.cmds.forEach(run);
+    } catch (e) { status('Sin conexión con el servidor: ' + e.message, 'err'); }
+    setTimeout(poll, delay());
+  }
+  function state() { const s = api.getCurrentSlide(); return { i: sections.indexOf(s), s: s ? s.querySelectorAll('.fragment.visible').length : 0 }; }
+  function push(force) {
+    if (!on) return;
+    clearTimeout(sendT);
+    sendT = setTimeout(() => {
+      const st = state(), k = JSON.stringify(st);
+      if (!force && k === lastSent) return;
+      lastSent = k; call('POST', { room, state: st }).catch(() => {});
+    }, 120);
+  }
+  function start() { if (on) return; on = true; store.set('mando-activo', '1'); poll(); push(true); }
+  async function drawQR() {
+    $('qr-room').textContent = room.toUpperCase(); $('qr-url').textContent = phoneUrl();
+    const box = $('qr-box'); box.textContent = '';
+    try {
+      if (!window.QRCode) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
+      const css = getComputedStyle(document.documentElement);
+      const opts = { text: phoneUrl(), width: 220, height: 220, colorDark: css.getPropertyValue('--qr-dark').trim(), colorLight: css.getPropertyValue('--qr-light').trim() };
+      let made = false;
+      for (const lvl of ['M', 'L', 'Q', 'H']) { try { box.textContent = ''; new QRCode(box, { ...opts, correctLevel: QRCode.CorrectLevel[lvl] }); made = true; break; } catch (e) {} }
+      if (!made) throw new Error('qr');
+    } catch (e) { box.textContent = 'No se pudo cargar el QR: abre en el móvil la dirección de abajo'; }
+  }
+  function openPanel() { $('qr').hidden = false; if (!paired) status('Esperando al móvil…'); drawQR(); start(); $('qr-close').focus(); }
+  function closePanel() { $('qr').hidden = true; }
+  $('nav-qr').addEventListener('click', openPanel);
+  $('qr-close').addEventListener('click', closePanel);
+  $('qr').addEventListener('click', e => { if (e.target === $('qr')) closePanel(); });
+  $('qr-new').addEventListener('click', () => { room = newRoom(); store.set('mando-sala', room); after = -1; paired = false; lastSent = ''; status('Esperando al móvil…'); drawQR(); push(true); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('qr').hidden) { e.stopImmediatePropagation(); e.preventDefault(); closePanel(); } }, true);
+  remotePush = () => push(false);
+  call('GET', { ping: 1 }).then(j => {
+    document.documentElement.classList.add('has-remote');
+    if (!j.configured) status('Falta conectar Upstash Redis al proyecto en Vercel', 'err');
+    else if (store.get('mando-activo') === '1') start();
+  }).catch(() => {});
+}
+
+function PhoneRemote(room) {
+  document.documentElement.classList.add('is-mando');
+  $('mando').hidden = false;
+  $('m-room').textContent = room.toUpperCase();
+  const info = sections.map(sec => {
+    const h = sec.querySelector('h2') || sec.querySelector('.title, .thanks'), eb = sec.querySelector('.eyebrow');
+    const notes = (sec.querySelector('aside.notes') || {}).textContent || '';
+    return { steps: +(sec.dataset.steps || 0), title: (h ? h.textContent : '').trim(), eyebrow: (eb ? eb.textContent : '').trim(), parts: notes.trim().split(/\[clic[^\]]*\]/).map(t => t.replace(/\s+/g, ' ').trim()) };
+  });
+  let st = { i: 0, s: 0 }, lockUntil = 0, wake = null, shown = '';
+  function setOk(ok, msg) { $('m-dot').className = 'm-dot ' + (ok ? 'ok' : 'err'); $('m-status').textContent = ok ? 'Conectado' : 'Sin conexión' + (msg ? ' · ' + msg : ''); }
+  function render() {
+    const cur = info[st.i]; if (!cur) return;
+    $('m-count').textContent = `${st.i + 1}/${info.length}` + (cur.eyebrow ? ' · ' + cur.eyebrow : '');
+    $('m-title').textContent = cur.title;
+    const steps = $('m-steps'); steps.textContent = '';
+    for (let k = 0; k < cur.steps; k++) { const d = document.createElement('i'); if (k < st.s) d.className = 'on'; steps.appendChild(d); }
+    const key = st.i + ':' + st.s; if (key === shown) return; shown = key;
+    const box = $('m-notes'); box.textContent = '';
+    const curPart = Math.min(st.s, cur.parts.length - 1);
+    cur.parts.forEach((t, k) => { const p = document.createElement('p'); p.textContent = t || '—'; if (k === curPart) p.className = 'cur'; box.appendChild(p); });
+    const c = box.querySelector('.cur'); if (c) box.scrollTop = Math.max(0, c.offsetTop - box.offsetTop - 12);
+  }
+  function predict(cmd) {
+    const cur = info[st.i];
+    if (cmd === 'next') { if (st.s < cur.steps) st.s++; else if (st.i < info.length - 1) st = { i: st.i + 1, s: 0 }; }
+    else { if (st.s > 0) st.s--; else if (st.i > 0) st = { i: st.i - 1, s: info[st.i - 1].steps }; }
+  }
+  async function keepAwake() { try { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
+  async function send(cmd) {
+    keepAwake(); if (navigator.vibrate) navigator.vibrate(12);
+    lockUntil = Date.now() + 1600; predict(cmd); render();
+    try { await call('POST', { room, cmd }); setOk(true); } catch (e) { setOk(false, e.message); }
+  }
+  async function pollState() {
+    if (!document.hidden) {
+      try {
+        const j = await call('GET', { room, state: 1 }); setOk(true);
+        if (j.state && Date.now() > lockUntil && info[j.state.i]) { st = { i: j.state.i, s: j.state.s }; render(); }
+      } catch (e) { setOk(false, e.message); }
+    }
+    setTimeout(pollState, 800);
+  }
+  $('m-next').addEventListener('click', () => send('next'));
+  $('m-prev').addEventListener('click', () => send('prev'));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+  render();
+  call('POST', { room, cmd: 'hello' }).then(() => setOk(true)).catch(e => setOk(false, e.message));
+  pollState();
+}
+
+/* Respaldo: si reveal.js no carga (sin conexión), un navegador mínimo con la misma lógica de pasos. */
+function Mini() {
+  const root = document.querySelector('.reveal'), wrap = root.querySelector('.slides');
+  const prog = document.createElement('div'); prog.className = 'progress'; prog.innerHTML = '<span></span>'; root.appendChild(prog);
+  let i = 0;
+  const frags = s => [...s.querySelectorAll('.fragment')];
+  function layout() {
+    const s = Math.min(innerWidth * 0.96 / 1280, innerHeight * 0.96 / 720);
+    Object.assign(wrap.style, { width: '1280px', height: '720px', left: '50%', top: '50%', right: 'auto', bottom: 'auto', margin: '0', transform: `translate(-50%,-50%) scale(${s})` });
+  }
+  function show(idx, toEnd) {
+    i = Math.max(0, Math.min(sections.length - 1, idx));
+    sections.forEach((s, k) => { const p = k === i; s.classList.toggle('present', p); s.style.display = p ? 'block' : 'none'; });
+    frags(sections[i]).forEach(f => f.classList.toggle('visible', !!toEnd));
+    prog.firstChild.style.transform = `scaleX(${i / (sections.length - 1)})`;
+    sync();
+  }
+  function next() { const f = frags(sections[i]).find(f => !f.classList.contains('visible')); if (f) { f.classList.add('visible'); sync(); } else if (i < sections.length - 1) show(i + 1, false); }
+  function prev() { const v = frags(sections[i]).filter(f => f.classList.contains('visible')); if (v.length) { v[v.length - 1].classList.remove('visible'); sync(); } else if (i > 0) show(i - 1, true); }
+  addEventListener('resize', layout);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') show(0, false);
+  });
+  let tx = null;
+  addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 40) (dx < 0 ? next : prev)(); tx = null; });
+  layout();
+  const self = { getCurrentSlide: () => sections[i], next, prev };
+  api = self; show(0, false);
+  return self;
+}
+
+function startPresentation() {
+  sections.forEach(sec => {
+    sec.__svg = sec.querySelector('svg.stage');
+    const a = A[sec.dataset.anim]; if (a) a.build(sec.__svg, sec);
+    legend(sec);
+    for (let i = 0; i < +(sec.dataset.steps || 0); i++) { const f = document.createElement('span'); f.className = 'fragment st'; sec.appendChild(f); }
+    apply(sec, 0);
+  });
+  if (window.Reveal && typeof Reveal.initialize === 'function') {
+    api = Reveal;
+    Reveal.initialize({
+      width: 1280, height: 720, margin: 0.04, minScale: 0.2, maxScale: 2,
+      center: false, controls: false, progress: true, hash: false, history: false,
+      transition: 'none', backgroundTransition: 'none', slideNumber: false,
+      plugins: window.RevealNotes ? [RevealNotes] : []
+    });
+    ['ready', 'slidechanged', 'fragmentshown', 'fragmenthidden'].forEach(ev => Reveal.on(ev, sync));
+  } else {
+    Mini();
+  }
+  $('nav-prev').addEventListener('click', () => api.prev());
+  $('nav-next').addEventListener('click', () => api.next());
+  $('nav-full').addEventListener('click', () => {
+    const d = document.documentElement;
+    try { (document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen()).catch(() => {}); } catch (e) {}
+  });
+  /* Pantalla completa (botón o F11): ocultar flechas y QR */
+  const fsCheck = () => document.documentElement.classList.toggle('is-fs',
+    !!document.fullscreenElement || (Math.abs(innerHeight - screen.height) < 3 && Math.abs(innerWidth - screen.width) < 3));
+  document.addEventListener('fullscreenchange', fsCheck); addEventListener('resize', fsCheck); fsCheck();
+  PresenterRemote();
+}
+
+const MANDO = (new URLSearchParams(location.search).get('mando') || '').toLowerCase();
+if (/^[a-z0-9]{6,16}$/.test(MANDO)) PhoneRemote(MANDO); else startPresentation();
+</script>
+
+</body>
+</html>

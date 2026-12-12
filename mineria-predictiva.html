@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minería de datos predictiva</title>
+<meta name="claude:search" content="Presentación reveal.js de la Práctica 2 de Minería de Datos: ocho clasificadores de Weka sobre los datasets Glass, Wdbc y Ames Housing. Casi sin texto: gráficos de barras, matrices de confusión, nubes de puntos y árboles que se animan paso a paso mientras se expone. Fondo blanco, tipografía serif y tintas azul de Prusia y carmín, como una lámina científica.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap">
+<style>
+/* VOICE: académica y sobria; la voz la pone el ponente, la pantalla solo muestra lo que se señala.
+   IDEA: lámina científica que se va dibujando al hablar.
+   PICTURE: cada diapositiva es una figura (barras, matriz, nube, árbol) que cambia con cada clic.
+   COLOUR and TYPE: blanco, tinta #10131a, azul de Prusia (datos), carmín (problemas), ocre (tercera serie); Literata.
+   LAYOUT: cabecera mínima con dataset y fase; figura a 1180×588 bajo ella. */
+:root{color-scheme:light;--bg:#fff;--ink:#10131a;--mu:#737a86;--ln:#e3e6ea;--pr:#0b4f8a;--pr2:#a9c4df;--cr:#c1121f;--oc:#c98500;--gr:#a7adb6;
+--c1:#0b4f8a;--c2:#5b9bd5;--c3:#c1121f;--c4:#c98500;--c5:#6f7682;--c6:#2a8c82}
+html,body{background:var(--bg)}
+.reveal{font-family:"Literata",Georgia,serif;color:var(--ink);font-size:22px;font-variant-numeric:tabular-nums}
+.reveal .slides{text-align:left}
+.reveal .slides>section{padding:0;width:1280px;height:720px}
+.reveal svg text{font-family:"Literata",Georgia,serif}.reveal svg text:not([fill]){fill:var(--ink)}
+.reveal .controls{color:var(--pr)}.reveal .progress{color:var(--cr)}
+.f{display:none}
+.hd{position:absolute;left:50px;top:30px;display:flex;gap:26px;align-items:baseline;font-size:19px;color:var(--mu)}
+.hd b{font-size:28px;color:var(--ink);font-weight:700;margin-right:6px}
+.hd span.on{color:var(--cr);font-weight:600}
+.fig{position:absolute;left:50px;top:96px;width:1180px;height:588px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.in{opacity:0;transform:translateY(14px);transition:opacity .6s ease var(--d,0s),transform .7s ease var(--d,0s)}
+.present .in{opacity:1;transform:none}
+.on1,.on2,.on3,.on4,.o1,.o2,.o3{opacity:0}
+.on1,.on2,.on3,.on4,.o0,.o1,.o2,.o3,.off1,.off2,.off3,.dim1,.dim2,.dim3{transition:opacity .6s ease var(--d,0s),transform .8s ease var(--d,0s),fill .6s,stroke .6s}
+.st1 .on1,.st2 .on2,.st3 .on3,.st4 .on4{opacity:1}
+.st1 .off1,.st2 .off2,.st3 .off3{opacity:0}
+.st1 .dim1,.st2 .dim2,.st3 .dim3{opacity:.2}
+.st1 .o0{opacity:0}.st1 .o1{opacity:1}.st2 .o1{opacity:0}.st2 .o2{opacity:1}.st3 .o2{opacity:0}.st3 .o3{opacity:1}
+.mu{fill:var(--mu)!important}.cr{fill:var(--cr)!important}.prf{fill:var(--pr)!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<!-- ============ PORTADA ============ -->
+<style>
+.ti{position:absolute;left:70px;top:190px;width:560px}
+.ti h1{font-size:68px;line-height:1.04;margin:0 0 28px;font-weight:700;letter-spacing:-.5px;color:var(--ink)}
+.ti p{margin:0 0 8px;font-size:24px;color:var(--mu)}
+.ti .au{margin-top:34px;color:var(--ink);font-size:22px}
+.cov{position:absolute;left:600px;top:60px;width:640px;height:600px}
+.pop{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .9s cubic-bezier(.3,1.4,.5,1) var(--d,0s)}
+.present .pop{transform:scale(1)}
+</style>
+<section id="s-title">
+  <div class="ti"><h1 class="in">Minería de datos<br>predictiva</h1><p class="in" style="--d:.2s">Práctica 2 · ocho clasificadores en Weka</p><p class="au in" style="--d:.35s">César Moreno Cabello · 09-12-2026</p></div>
+  <svg class="cov" viewBox="0 0 640 600"></svg>
+  <aside class="notes">Tres datasets de la P1 (Glass, Wdbc, Ames), ahora con 8 clasificadores y todas las fases de minería de datos, no solo selección de atributos. El tamaño de cada burbuja es el número de instancias.</aside>
+</section>
+
+<!-- ============ COMÚN: ALGORITMOS + MÉTODO ============ -->
+<style>
+.alg{position:absolute;left:50px;top:112px;width:560px}
+.fam{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:16px;height:104px}
+.fam svg{width:56px;height:56px;color:var(--pr)}
+.fam small{display:block;color:var(--mu);font-size:17px;margin-bottom:2px}
+.chip{display:inline-block;border:2px solid var(--pr);color:var(--pr);border-radius:22px;padding:1px 14px;margin:2px 8px 0 0;font-size:20px;font-weight:600}
+.stairs{position:absolute;left:650px;top:120px;width:580px;height:540px}
+</style>
+<section id="c-alg" data-h="Herramientas comunes|-1">
+  <div class="alg"></div>
+  <svg class="stairs" viewBox="0 0 580 540"></svg>
+  <i class="fragment custom f"></i>
+  <aside class="notes">Ocho algoritmos de cinco familias. Clic: el método, igual para los tres datasets: ZeroR como suelo (predice siempre la mayoritaria; quien no lo supere no ha aprendido nada), línea base con valores por defecto y datos sin tocar, diagnóstico, medidas y resultados.</aside>
+</section>
+
+<!-- ============ COMÚN: VALIDACIÓN + PIPELINE ============ -->
+<style>
+@keyframes tst{0%,9%{fill:var(--cr)}10%,100%{fill:var(--pr2)}}
+.present .cvb{animation:tst 10s linear infinite}
+</style>
+<section id="c-cv" data-h="Herramientas comunes|-1">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i>
+  <aside class="notes">Validación cruzada de 10 particiones, estratificada y semilla 1 (por defecto en Weka). Métricas: acierto, F-measure ponderada, tamaño del modelo y tiempo. Correlación de Pearson calculada con un script de Python. Clic: todo preprocesado (ENN, selección de atributos, SMOTE) se aplica solo al entrenamiento de cada fold; el test nunca se toca. Si no, los resultados salen inflados (en Glass, entre 3 y 11 puntos).</aside>
+</section>
+
+<!-- ============ GLASS ============ -->
+<style>
+.bars{position:absolute;left:0;top:30px;width:1100px;--min:0}
+.br{display:grid;grid-template-columns:250px 1fr 90px;align-items:center;height:56px;transition:opacity .5s}
+.bn{font-size:22px;text-align:right;padding-right:18px;white-space:nowrap}
+.bn small{font-size:14px;color:var(--oc);border:1.5px solid var(--oc);border-radius:10px;padding:0 7px;margin-right:8px;vertical-align:3px}
+.bt{height:32px;position:relative}
+.bt i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--pr);border-radius:0 3px 3px 0;transition:width 1.1s cubic-bezier(.2,.7,.2,1) var(--d,0s),background .5s}
+.present .bt i{width:max(0px,calc((var(--v) - var(--min)) / (100 - var(--min)) * 100%))}
+.br b{font-weight:600;padding-left:14px;font-size:22px}
+.zl{position:absolute;left:250px;right:90px;top:-6px;bottom:-6px;pointer-events:none;transition:opacity .5s}
+.zl i{position:absolute;top:0;bottom:0;left:calc((var(--z) - var(--min)) / (100 - var(--min)) * 100%);border-left:3px dashed var(--cr);transition:left 1.1s}
+.zl span{position:absolute;top:-30px;left:0;transform:translateX(-50%);color:var(--cr);font-size:19px;white-space:nowrap;font-weight:600}
+.st1 .bars.hl .br:not(.hi):not(.lo){opacity:.25}
+.st1 .br.lo .bt i{background:var(--cr)}
+.st1 .bars.zoom{--min:90}.st1 .bars.zoom .zl{opacity:0}
+.bars,.bars *{transition-property:width,left,opacity,background}
+</style>
+<section id="g-base" data-h="Glass|0">
+  <div class="fig"><div class="bars hl"></div></div>
+  <i class="fragment custom f"></i>
+  <aside class="notes">ZeroR: 35,5 % (siempre la clase 2, 76 de 214). Todos lo superan. Mejor RandomForest 79,4 %, después Bagging 72,4 y JRip 69,6. Clic: los dos peores con diferencia, Naive Bayes 48,6 y AdaBoost con DecisionStump 44,9.</aside>
+</section>
+
+<section id="g-units" data-h="Glass|1">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Pocos datos: 214 instancias. Clic: en 10 folds cada test tiene unas 21. Clic: desbalanceo, clases de 70, 76, 17, 13, 9 y 29; la mayor es 8,4 veces la menor. Se nota en el recall de la clase 3 (35,3 %) frente al 90 % de la clase 1.</aside>
+</section>
+
+<section id="g-conf" data-h="Glass|1">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Matriz de confusión de RandomForest; el patrón se repite en el resto. Clic: las clases 1 y 2 se confunden casi solo entre ellas. Clic: la clase 3 se diluye dentro de la 1 y la 2 (8 y 3 errores frente a 6 aciertos): recall 35,3 %.</aside>
+</section>
+
+<section id="g-skew" data-h="Glass|1">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i>
+  <aside class="notes">V6–V9 muy asimétricas, casi todo ceros: Naive Bayes asume una normal que no se parece a los datos, de ahí su 48,6 %. Poca redundancia (solo V1–V7, r = 0,81). Clic: AdaBoost usa DecisionStump, un árbol de un solo corte: dos hojas para seis clases, no puede funcionar.</aside>
+</section>
+
+<section id="g-enn" data-h="Glass|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Medida 1, ENN para limpiar la «costura» entre clases 1 y 2. Weka no tiene ENN: RemoveMisclassified con IB3. Se aplica a todo, se guardan solo las clases 1 y 2 limpias y se juntan con las 3–6 originales. Clic: instancias marcadas. Clic: clase 1 de 70 a 59, clase 2 de 76 a 51. Se hace dentro de cada fold con un script. Clic: probé balancear (mediana 23, media 30, sin submuestreo, con y sin SMOTE): lo mejor es no tocar (78,5). Selección de atributos con CFS: tampoco ayuda, se pierde información.</aside>
+</section>
+
+<section id="g-par" data-h="Glass|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Antes de los resultados finales, ajusto parámetros sin preprocesar. Naive Bayes por defecto estima P(x | clase) con una normal por clase, pero V6–V9 son casi todo ceros y la campana no se parece a los datos. Clic: con discretización supervisada (MDLP) corta el atributo en intervalos y P(intervalo | clase) es la frecuencia de instancias de esa clase en el intervalo: 48,6 → 70,6. Clic: AdaBoost con J48 de base en vez de un stump: ya puede repartir pesos entre seis clases: 44,9 → 74,3.</aside>
+</section>
+
+<section id="g-slope" data-h="Glass|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Configuración final: ENN en las clases 1 y 2 para todos, salvo Naive Bayes y AdaBoost, que se quedan con sus parámetros ajustados (línea discontinua): 70,6 y 74,3. Con el ENN el acierto solo sube en J48 (+2,3); el resto baja entre 1 y 3 puntos, JRip −8,4. Clic: el recall de la clase 3, la que se diluía, sube en 5 de los 6 con ENN (NB y AdaBoost no se muestran porque su configuración final no lleva ENN). Clic: conclusión, ENN sirve para ruido (instancias mal etiquetadas) y el solapamiento es real. En un dataset pequeño mejor conservar todo y ajustar los algoritmos.</aside>
+</section>
+
+<!-- ============ WDBC ============ -->
+<section id="w-base" data-h="Wdbc|0">
+  <div class="fig"><div class="bars zoom"></div><svg viewBox="0 0 1180 588" style="pointer-events:none"></svg></div>
+  <i class="fragment custom f"></i>
+  <aside class="notes">ZeroR 62,7 % (siempre benigno, 357 de 569). Todos lo superan en más de 29 puntos. Clic: zoom de 90 a 100: los mejores son el perceptrón 96,7 y RandomForest 96,5; entre el mejor y el peor hay unos 4 puntos, unos 25 ejemplos. Poco margen.</aside>
+</section>
+
+<section id="w-red" data-h="Wdbc|1">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">30 atributos... Clic: que en realidad son 10 medidas con media, error estándar y peor valor. Clic: radio, perímetro y área casi perfectamente correlacionados (r = 0,998). De 435 pares, 21 superan 0,9 y 44 superan 0,8. Además 22 de 30 atributos con asimetría mayor de 1 (hasta 5,4), lo que explica que Naive Bayes quede algo por debajo.</aside>
+</section>
+
+<section id="w-rec" data-h="Wdbc|1">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Cuesta más detectar los malignos: 14 malignos clasificados como benignos, recall 93,4 frente a 98,3. Dos hipótesis. Clic: hay menos malignos (212 frente a 357). Clic: los malignos están más dispersos (tamaños y texturas variados) y los benignos más concentrados.</aside>
+</section>
+
+<section id="w-med" data-h="Wdbc|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">FilteredClassifier con un MultiFilter de dos etapas, solo sobre entrenamiento. Clic: selección de atributos CFS con búsqueda genética (lo mejor en la P1): de media se queda con 12,7 de 30. Se quedan perímetro y área en su peor valor y las medidas de concavidad; descarta las variantes redundantes de radio, perímetro y área. Clic: SMOTE crea 145 malignos nuevos (68 %).</aside>
+</section>
+
+<section id="w-res" data-h="Wdbc|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Línea base. Clic: con selección de atributos la media sube de 94,2 a 94,8; en el peor caso se queda igual. Clic: con SMOTE el acierto no mejora de forma consistente. Clic: pero los falsos negativos (malignos dados por benignos) bajan en total de 138 a 121. Los árboles simples (J48, JRip, REPTree) oscilan mucho; los multiclasificadores apenas cambian.</aside>
+</section>
+
+<!-- ============ AMES ============ -->
+<section id="a-base" data-h="Ames Housing|0">
+  <div class="fig"><div class="bars" style="width:780px"></div><svg viewBox="0 0 1180 588" style="pointer-events:none"></svg></div>
+  <i class="fragment custom f"></i>
+  <aside class="notes">ZeroR 20,2 % (cinco clases casi iguales). Mejor RandomForest 69,0, AdaBoost con J48 68,0 y el perceptrón con H=o y 500 épocas 67,2 (marcados como ajustados, no por defecto). Mucho más margen que Wdbc. Clic: la discretización en Naive Bayes casi no aporta aquí (+0,9) frente a Glass (+22): los numéricos se alejan menos de la normal.</aside>
+</section>
+
+<section id="a-ord" data-h="Ames Housing|1">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">La clase es un intervalo de precio, cortado por cuantiles (581–592 casas por clase). Dos casas a cada lado de un corte son casi iguales. Clic: matriz de confusión de RandomForest. Clic: casi todos los errores son entre intervalos vecinos: 826 de 908 (91 %); en J48, 85 %. Las clases intermedias son las peores.</aside>
+</section>
+
+<section id="a-attr" data-h="Ames Housing|1">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">80 predictores (34 numéricos, 46 nominales) para 2930 casas; al binarizar, el perceptrón tiene unas 200 entradas. Clic: 14 nominales con un único valor en más del 90 % de las casas (Street, Utilities, Pool_QC…) y 13 numéricos que son cero en más de la mitad. Además nominales con muchos valores (Neighborhood 28), pares redundantes (Garage_Cars–Garage_Area 0,89) y ausencias codificadas como categoría. Clic: J48 genera un árbol de 1169 nodos: sobreajuste.</aside>
+</section>
+
+<section id="a-sc" data-h="Ames Housing|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Selección de atributos, comparada con 5 folds por tiempo. Clic: CFS con BestFirst: mismo acierto que con el genético pero 17 atributos en vez de 37; 15,6 de media por fold. Clic: envolvente con votación: un envolvente por clasificador (6 votan; RandomForest y el perceptrón no cabían en tiempo) y me quedo con los atributos con al menos 3 votos: 6,6. Clic: elijo CFS, más rápido y con mejor acierto.</aside>
+</section>
+
+<section id="a-tune" data-h="Ames Housing|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i>
+  <aside class="notes">RandomForest, atributos por división m con las fórmulas de teoría: el mejor es ½·√p, m = 4: 70,5 %. Con m = 80 es bagging puro: 63,7. Clic: J48, pre-poda (M, mínimo por hoja) y post-poda (C, confianza). El tamaño del círculo es el número de nodos. Subir M reduce más que bajar C, y juntos más que por separado. Para los resultados uso C = 0,10 y M = 10: 63,3 % con 183 nodos.</aside>
+</section>
+
+<section id="a-res" data-h="Ames Housing|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Línea base. Clic: con los parámetros sube RandomForest (70,5) y J48 (63,3); media 64,4. Clic: añadir selección de atributos baja la media a 63,4 aunque usa 14,5 atributos de 80: los atributos dependen entre sí. Clic: donde sí se gana es en tamaño: J48 pasa de 1169 a 183 nodos con algo más de acierto.</aside>
+</section>
+
+<!-- ============ CIERRE ============ -->
+<style>
+.cards{position:absolute;left:50px;top:120px;width:1180px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+.card{border-top:6px solid var(--pr);padding:22px 4px 0}
+.card svg{width:64px;height:64px;color:var(--pr)}
+.card h3{font-size:30px;margin:14px 0 10px;font-weight:700;color:var(--ink)}
+.card .big{font-size:46px;font-weight:700;color:var(--pr);line-height:1.15}
+.card p{font-size:20px;color:var(--mu);margin:10px 0 0}
+.q{position:absolute;left:50px;bottom:70px;font-size:44px;font-weight:700}
+</style>
+<section id="end" data-h="Conclusiones|-1">
+  <div class="cards"></div>
+  <div class="q in" style="--d:1.2s">¿Preguntas?</div>
+  <aside class="notes">Glass: dataset pequeño, no recortar datos y ajustar parámetros. Wdbc: mucha redundancia, la selección de atributos funciona y SMOTE ayuda con los malignos. Ames: la selección no sube el acierto, pero la poda y m sí, y el árbol es casi 10 veces más pequeño.</aside>
+</section>
+
+</div></div>
+
+<style>
+/* mando a distancia: botón QR, ventana del QR, aviso y vista del móvil */
+[hidden]{display:none!important}
+.rq{position:fixed;left:16px;bottom:14px;z-index:30;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--ln);background:#fff;color:var(--pr);display:none;place-items:center;cursor:pointer;opacity:.45;transition:opacity .3s}
+.rq:hover,.rq:focus-visible{opacity:1}html.has-remote .rq{display:grid}html.is-fs .rq{display:none!important}.rq svg{width:20px;height:20px}
+.qr{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(16,19,26,.5);padding:16px}
+.qr-card{position:relative;width:min(380px,100%);box-sizing:border-box;background:#fff;border-radius:8px;border-top:6px solid var(--pr);padding:26px 24px 18px;text-align:center;font-family:Literata,Georgia,serif;color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.qr-card h3{margin:0 0 14px;font-size:26px;font-weight:700}
+.qr-box{display:inline-grid;place-items:center;width:220px;height:220px;padding:10px;border:1px solid var(--ln);font-size:14px;line-height:1.4}
+.qr-box img,.qr-box canvas{display:block;width:220px!important;height:220px!important}
+.qr-room{margin:12px 0 0;font-size:16px;color:var(--mu)}.qr-room b{color:var(--ink);font-size:21px;letter-spacing:.08em}
+.qr-url{margin:6px 0 0;font-size:13px;color:var(--mu);word-break:break-all;user-select:all}
+.qr-st{margin:10px 0 0;font-size:15px;font-weight:600;color:var(--mu)}.qr-st.ok{color:var(--pr)}.qr-st.err{color:var(--cr)}
+.qr-x{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;border:1px solid var(--ln);background:#fff;color:var(--ink);font-size:20px;cursor:pointer}
+.qr-new{margin-top:8px;background:none;border:0;color:var(--mu);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:45;background:var(--pr);color:#fff;padding:10px 20px;border-radius:999px;font:600 15px Literata,Georgia,serif}
+html.is-mando .reveal,html.is-mando .rq{display:none!important}
+#mando{position:fixed;inset:0;display:grid;grid-template-rows:auto auto 1fr auto;gap:14px;box-sizing:border-box;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:#fff;color:var(--ink);font-family:Literata,Georgia,serif}
+.m-top{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mu)}
+.m-dot{width:10px;height:10px;border-radius:50%;background:var(--gr);flex:none}.m-dot.ok{background:var(--pr)}.m-dot.err{background:var(--cr)}
+.m-room{margin-left:auto;letter-spacing:.06em}.m-info{min-width:0}
+.m-count{margin:0;font-size:14px;color:var(--mu)}.m-title{margin:4px 0 0;font-size:28px;font-weight:700;line-height:1.1}
+.m-steps{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.m-steps i{width:22px;height:6px;border-radius:3px;background:var(--ln)}.m-steps i.on{background:var(--pr)}
+.m-notes{overflow:auto;min-height:0;min-width:0;border:1px solid var(--ln);border-radius:8px;padding:14px 16px;font-size:17px;line-height:1.5;color:var(--mu)}
+.m-notes p{margin:0 0 10px}.m-notes p.cur{color:var(--ink);border-left:4px solid var(--cr);padding-left:10px}
+.m-btns{display:grid;grid-template-columns:1fr 2fr;gap:12px;height:min(30vh,220px);min-height:120px}
+.m-btns button{border-radius:10px;border:1.5px solid var(--ln);background:#fff;color:var(--ink);font:700 44px Literata,Georgia,serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.m-btns button:active{transform:scale(.97)}
+#m-next{background:var(--pr);border-color:var(--pr);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}#m-next span{font-size:15px;font-weight:600}
+.rq:focus-visible,.qr-x:focus-visible,.qr-new:focus-visible,.m-btns button:focus-visible{outline:3px solid var(--cr);outline-offset:2px}
+</style>
+<button class="rq" id="nav-qr" type="button" aria-label="Mando a distancia (QR)" title="Mando a distancia"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><path d="M3 3h7v7H3zm2 2v3h3V5zM14 3h7v7h-7zm2 2v3h3V5zM3 14h7v7H3zm2 2v3h3v-3z"/><path d="M14 14h3v3h-3zM18 14h3v3h-3zM14 18h3v3h-3zM18 18h3v3h-3z"/></g></svg></button>
+<div class="qr" id="qr" hidden>
+  <div class="qr-card" role="dialog" aria-modal="true" aria-labelledby="qr-h">
+    <button class="qr-x" id="qr-close" type="button" aria-label="Cerrar">×</button>
+    <h3 id="qr-h">Escanea con el móvil</h3>
+    <div class="qr-box" id="qr-box"></div>
+    <p class="qr-room">Sala <b id="qr-room"></b></p>
+    <p class="qr-url" id="qr-url"></p>
+    <p class="qr-st" id="qr-status">Esperando al móvil…</p>
+    <button class="qr-new" id="qr-new" type="button">Cambiar sala</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div id="mando" hidden>
+  <header class="m-top"><span class="m-dot" id="m-dot"></span><span id="m-status">Conectando…</span><span class="m-room" id="m-room"></span></header>
+  <div class="m-info"><p class="m-count" id="m-count">—</p><p class="m-title" id="m-title"></p><div class="m-steps" id="m-steps"></div></div>
+  <div class="m-notes" id="m-notes" aria-live="polite"></div>
+  <div class="m-btns"><button id="m-prev" type="button" aria-label="Anterior">‹</button><button id="m-next" type="button" aria-label="Siguiente">›<span>Siguiente</span></button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script>
+{
+const R=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NS='http://www.w3.org/2000/svg';
+const f=(v,d=1)=>Number(v).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});
+const rnd=s=>()=>(s=s*16807%2147483647)/2147483647;
+const gs=r=>Math.sqrt(-2*Math.log(r()||1e-9))*Math.cos(2*Math.PI*r());
+function el(p,tag,a={},txt){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
+function tw(e,a,dur=850){if(R)dur=1;const fr={};for(const k in a)fr[k]=parseFloat(e.getAttribute(k))||0;const t0=performance.now();cancelAnimationFrame(e._r);
+  const go=t=>{let p=Math.min(1,(t-t0)/dur);p=p<.5?2*p*p:1-((2-2*p)**2)/2;for(const k in a)e.setAttribute(k,fr[k]+(a[k]-fr[k])*p);if(p<1)e._r=requestAnimationFrame(go)};e._r=requestAnimationFrame(go)}
+const C=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)'];
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function cloud(r,n,cx,cy,sx,sy){const p=[];for(let i=0;i<n;i++)p.push([cx+gs(r)*sx,cy+gs(r)*sy]);return p}
+function txt(p,x,y,s,a={}){return el(p,'text',Object.assign({x,y,'font-size':a.fs||20,'text-anchor':a.ta||'middle'},a.at||{}),s)}
+function cnt(p,x,y,vals,o={}){const t=txt(p,x,y,'',o);t.classList.add('cnt');t.dataset.v=vals.join('|');t.dataset.d=o.d??1;if(o.cls)t.classList.add(...o.cls.split(' '));return t}
+function cls(e,c){c.split(' ').forEach(k=>k&&e.classList.add(k));return e}
+function arrow(p,d,c='var(--mu)',w=2.5){return el(p,'path',{d,fill:'none',stroke:c,'stroke-width':w,'marker-end':'url(#ah)'})}
+function defs(svg){const d=el(svg,'defs');const m=el(d,'marker',{id:'ah',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'});el(m,'path',{d:'M0 0L10 5L0 10z',fill:'var(--mu)'})}
+
+/* ---------- iconos ---------- */
+const ICO={
+ glass:g=>{el(g,'path',{d:'M-18-24L14-20L22 8L-2 26L-22 4Z',fill:'none',stroke:'currentColor','stroke-width':3.5,'stroke-linejoin':'round'});el(g,'path',{d:'M-18-24L2 0L22 8M2 0L-2 26M2 0L-22 4',fill:'none',stroke:'currentColor','stroke-width':2,opacity:.7})},
+ cell:g=>{el(g,'circle',{r:24,fill:'none',stroke:'currentColor','stroke-width':3.5});el(g,'circle',{r:9,cx:3,cy:-2,fill:'currentColor'});[[-12,10],[13,12],[-10,-12]].forEach(([x,y])=>el(g,'circle',{cx:x,cy:y,r:2.6,fill:'currentColor'}))},
+ house:g=>{el(g,'path',{d:'M-26 2L0-22L26 2V26H-26Z',fill:'none',stroke:'currentColor','stroke-width':3.5,'stroke-linejoin':'round'});el(g,'rect',{x:-6,y:8,width:12,height:18,fill:'currentColor'})},
+ tree:g=>{el(g,'path',{d:'M0-18L-16 6M0-18L16 6M16 6L8 22M16 6L24 22',fill:'none',stroke:'currentColor','stroke-width':3});[[0,-18],[-16,6],[16,6],[8,22],[24,22]].forEach(([x,y])=>el(g,'circle',{cx:x,cy:y,r:5,fill:'currentColor'}))},
+ rules:g=>{[-14,0,14].forEach((y,i)=>{el(g,'rect',{x:-22,y:y-4,width:8,height:8,fill:'currentColor'});el(g,'path',{d:`M-8 ${y}H${18-i*6}`,stroke:'currentColor','stroke-width':3.5})})},
+ bell:g=>{el(g,'path',{d:'M-26 20C-10 20-8-20 0-20S10 20 26 20',fill:'none',stroke:'currentColor','stroke-width':3.5});el(g,'path',{d:'M-26 22H26',stroke:'currentColor','stroke-width':2})},
+ net:g=>{const a=[[-20,-14],[-20,14]],b=[[0,-20],[0,0],[0,20]],c=[[20,0]];a.forEach(p=>b.forEach(q=>el(g,'path',{d:`M${p}L${q}`,stroke:'currentColor','stroke-width':1.5})));b.forEach(q=>el(g,'path',{d:`M${q}L${c[0]}`,stroke:'currentColor','stroke-width':1.5}));[...a,...b,...c].forEach(([x,y])=>el(g,'circle',{cx:x,cy:y,r:5,fill:'currentColor'}))},
+ stack:g=>{[[-12,-10],[0,0],[12,10]].forEach(([x,y])=>{el(g,'path',{d:`M${x} ${y-14}L${x-9} ${y+2}H${x+9}Z`,fill:'#fff',stroke:'currentColor','stroke-width':3,'stroke-linejoin':'round'})})}
+};
+function icon(p,name,x,y,s=1,col){const g=el(p,'g',{transform:`translate(${x} ${y}) scale(${s})`});if(col)g.style.color=col;ICO[name](g);return g}
+function iconSvg(name){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','-32 -32 64 64');ICO[name](s);return s}
+
+/* ---------- barras ---------- */
+function bars(box,rows,o){
+  box.style.setProperty('--z',o.zr);
+  let h=`<div class="zl"><i><span>ZeroR ${f(o.zr)}</span></i></div>`;
+  rows.forEach(([n,v,c,b],i)=>{h+=`<div class="br ${c||''}" style="--v:${v};--d:${(.1+i*.07).toFixed(2)}s"><span class="bn">${b?'<small>'+b+'</small>':''}${n}</span><div class="bt"><i></i></div><b>${f(v)}</b></div>`});
+  box.innerHTML=h;
+}
+
+const B={};
+
+/* ---------- portada ---------- */
+B['s-title']=sec=>{const s=sec.querySelector('.cov');
+  [['Glass','214 · 6 clases',190,450,46,'glass',.95],['Wdbc','569 · 2 clases',150,170,74,'cell',1.6],['Ames Housing','2930 · 5 clases',430,300,160,'house',3.3]].forEach(([n,sub,x,y,r,ic,k],i)=>{
+    const g=el(s,'g',{class:'pop'});g.style.setProperty('--d',(.3+i*.25)+'s');
+    el(g,'circle',{cx:x,cy:y,r,fill:'var(--pr)'});icon(g,ic,x,y,k,'#fff');
+    const t=el(s,'g',{class:'in'});t.style.setProperty('--d',(.6+i*.25)+'s');
+    txt(t,x,y+r+34,n,{fs:24,at:{'font-weight':700}});txt(t,x,y+r+60,sub,{fs:18,at:{class:'mu'}});
+  });
+};
+
+/* ---------- algoritmos + escalera ---------- */
+B['c-alg']=sec=>{
+  const fams=[['tree','Árboles',['J48','REPTree']],['rules','Reglas',['JRip']],['bell','Probabilístico',['Naive Bayes']],['net','Red neuronal',['Multilayer Perceptron']],['stack','Multiclasificadores',['RandomForest','Bagging','AdaBoost.M1']]];
+  const box=sec.querySelector('.alg');
+  fams.forEach(([ic,n,a],i)=>{const d=document.createElement('div');d.className='fam in';d.style.setProperty('--d',(.1+i*.12)+'s');d.appendChild(iconSvg(ic));const t=document.createElement('div');t.innerHTML=`<small>${n}</small>`+a.map(x=>`<span class="chip">${x}</span>`).join('');d.appendChild(t);box.appendChild(d)});
+  const s=sec.querySelector('.stairs');defs(s);
+  const L=['ZeroR','Línea base','Diagnóstico','Medidas','Resultados'];
+  L.forEach((l,i)=>{const x=i*112,h=60+i*78,y=500-h;
+    const g=cls(el(s,'g'),'on1');g.style.setProperty('--d',(i*.18)+'s');
+    el(g,'rect',{x,y,width:108,height:h,fill:i?'var(--pr)':'var(--cr)',opacity:i?.35+i*.16:1,rx:3});
+    txt(g,x+54,y-14,l,{fs:19,at:{'font-weight':600}});
+  });
+  const fl=cls(el(s,'path',{d:'M0 440H576',stroke:'var(--cr)','stroke-width':3,'stroke-dasharray':'8 7'}),'on1');
+  const ar=cls(el(s,'path',{d:'M54 400Q300 360 504 80',fill:'none',stroke:'var(--ink)','stroke-width':3,'marker-end':'url(#ah)','stroke-dasharray':600,'stroke-dashoffset':600}),'on1 draw');ar.style.setProperty('--d','1s');
+};
+
+/* ---------- validación + pipeline ---------- */
+B['c-cv']=sec=>{const s=sec.querySelector('svg');defs(s);
+  const x0=65;for(let i=0;i<10;i++){const g=cls(el(s,'g'),'in');g.style.setProperty('--d',(i*.05)+'s');const r=el(g,'rect',{x:x0+i*106,y:40,width:96,height:64,rx:4,fill:'var(--pr2)',class:'cvb'});r.style.animationDelay=(i*1)+'s';txt(g,x0+i*106+48,80,i+1,{fs:20,at:{fill:'#fff','font-weight':600}})}
+  const lg=cls(el(s,'g'),'in');lg.style.setProperty('--d','.6s');
+  el(lg,'rect',{x:350,y:126,width:18,height:18,fill:'var(--pr2)'});txt(lg,378,141,'entrenamiento 9/10',{fs:18,ta:'start'});
+  el(lg,'rect',{x:600,y:126,width:18,height:18,fill:'var(--cr)'});txt(lg,628,141,'test 1/10',{fs:18,ta:'start'});
+  [['Acierto','%'],['F-measure','F'],['Tamaño','tree'],['Tiempo','clock']].forEach(([n,ic],i)=>{const x=240+i*240,g=cls(el(s,'g'),'in');g.style.setProperty('--d',(.8+i*.1)+'s');
+    if(ic=='%'||ic=='F')txt(g,x,232,ic,{fs:40,at:{'font-weight':700,class:'prf'}});else if(ic=='tree')icon(g,'tree',x,218,1,'var(--pr)');else{el(g,'circle',{cx:x,cy:218,r:20,fill:'none',stroke:'var(--pr)','stroke-width':3.5});el(g,'path',{d:`M${x} 206V218L${x+9} 224`,stroke:'var(--pr)','stroke-width':3.5,fill:'none'})}
+    txt(g,x,272,n,{fs:18,at:{class:'mu'}})});
+  const P=cls(el(s,'g'),'on1');P.setAttribute('transform','translate(0 300)');
+  const box=(x,y,w,h,t,c='var(--ln)',sub)=>{el(P,'rect',{x,y,width:w,height:h,rx:6,fill:'#fff',stroke:c,'stroke-width':c=='var(--ln)'?2:3});txt(P,x+w/2,y+h/2+(sub?-3:7),t,{fs:20,at:{'font-weight':600}});if(sub)txt(P,x+w/2,y+h/2+22,sub,{fs:16,at:{class:'mu'}})};
+  box(20,105,120,60,'Datos');box(220,20,200,60,'Entrenamiento','var(--pr)');box(500,10,230,80,'Preprocesado','var(--cr)','ENN · SC · SMOTE');box(810,20,130,60,'Modelo');box(1020,105,140,60,'Evaluar');
+  box(220,190,200,60,'Test','var(--pr)');
+  arrow(P,'M140 125L216 58');arrow(P,'M140 145L216 212');arrow(P,'M420 50H496');arrow(P,'M730 50H806');arrow(P,'M940 55L1016 118');arrow(P,'M420 220H1000Q1015 220 1040 170');
+  const lk=el(P,'g',{transform:'translate(600 220)'});el(lk,'rect',{x:-16,y:-10,width:32,height:26,rx:4,fill:'var(--pr)'});el(lk,'path',{d:'M-9-10V-18A9 9 0 0 1 9-18V-10',fill:'none',stroke:'var(--pr)','stroke-width':4});
+  el(P,'path',{d:'M615 92V190',stroke:'var(--cr)','stroke-width':2.5,'stroke-dasharray':'6 6'});
+  el(P,'path',{d:'M603 128L627 152M627 128L603 152',stroke:'var(--cr)','stroke-width':4});
+};
+
+/* ---------- Glass: barras ---------- */
+B['g-base']=sec=>bars(sec.querySelector('.bars'),[['RandomForest',79.4,'hi'],['Bagging',72.4],['JRip',69.6],['J48',66.8],['Multilayer Perceptron',66.8],['REPTree',66.4],['Naive Bayes',48.6,'lo'],['AdaBoost.M1',44.9,'lo']],{zr:35.5});
+
+/* ---------- Glass: unidades ---------- */
+B['g-units']=sec=>{const s=sec.querySelector('svg');const r=rnd(7);
+  const n=[70,76,17,13,9,29],lab=[];n.forEach((k,c)=>{for(let i=0;i<k;i++)lab.push(c)});
+  const slot=shuffle(lab.map((_,i)=>i),r),q=[],seen=[0,0,0,0,0,0];lab.forEach((c,i)=>q[i]=seen[c]++);
+  const P=[[],[],[]];
+  lab.forEach((c,i)=>{const k=slot[i];
+    P[0].push([359+(k%22)*22,150+Math.floor(k/22)*22]);
+    const fo=k%10,j=Math.floor(k/10);P[1].push([104+fo*104+(j%3)*18,150+Math.floor(j/3)*18]);
+    P[2].push([133+c*170+(q[i]%5)*16,470-Math.floor(q[i]/5)*16]);
+  });
+  const g=el(s,'g');const D=lab.map((c,i)=>{const d=el(g,'circle',{r:6.8,fill:'var(--gr)'});d.style.transition='transform 1.1s cubic-bezier(.3,.7,.2,1) var(--d),fill .6s ease var(--d)';d.style.setProperty('--d',(r()*.35).toFixed(2)+'s');return d});
+  const t0=cls(txt(s,590,100,'214 instancias',{fs:34,at:{'font-weight':700}}),'o0');
+  const t1=cls(el(s,'g'),'o1');txt(t1,590,96,'10 folds  ·  ≈ 21 de test en cada uno',{fs:28,at:{'font-weight':700}});
+  for(let k=0;k<10;k++)txt(t1,104+k*104+18,320,k<4?22:21,{fs:18,at:{class:'mu'}});
+  const t2=cls(el(s,'g'),'o2');n.forEach((k,c)=>{const top=470-(Math.ceil(k/5)-1)*16;txt(t2,133+c*170+32,top-22,k,{fs:24,at:{'font-weight':700}});txt(t2,133+c*170+32,512,'clase '+(c+1),{fs:18,at:{fill:C[c]}})});
+  el(t2,'path',{d:'M335 186H845V405',fill:'none',stroke:'var(--cr)','stroke-width':2.5,'stroke-dasharray':'7 6'});
+  txt(t2,590,172,'× 8,4',{fs:34,at:{'font-weight':700,class:'cr'}});
+  return n=>{const k=Math.min(n,2);D.forEach((d,i)=>{const[x,y]=P[k][i];d.style.transform=`translate(${x}px,${y}px)`;
+    d.style.fill=k==2?C[lab[i]]:(k==1&&slot[i]%10==0?'var(--cr)':'var(--gr)')})}};
+
+/* ---------- Glass: matriz ---------- */
+function matrix(s,M,o){const g=el(s,'g',{class:'cm',transform:`translate(${o.x} ${o.y})`});const c=o.c,n=M.length;
+  txt(g,n*c/2,-46,'predicha',{fs:18,at:{class:'mu'}});const rl=o.rl||58;txt(g,-rl,n*c/2,'real',{fs:18,at:{class:'mu',transform:`rotate(-90 ${-rl} ${n*c/2})`}});
+  (o.lab||M.map((_,i)=>i+1)).forEach((l,i)=>{txt(g,i*c+c/2,-14,l,{fs:o.fl||20,at:{'font-weight':600,fill:o.col?o.col[i]:'var(--ink)'}});txt(g,-14,i*c+c/2+7,l,{fs:o.fl||20,ta:'end',at:{'font-weight':600,fill:o.col?o.col[i]:'var(--ink)'}})});
+  const cells=[];M.forEach((row,i)=>{const sum=row.reduce((a,b)=>a+b,0);row.forEach((v,j)=>{const a=v/sum,cg=el(g,'g',{class:'c'});
+    el(cg,'rect',{x:j*c+2,y:i*c+2,width:c-4,height:c-4,rx:3,fill:i==j?'var(--pr)':'var(--cr)','fill-opacity':Math.max(.06,i==j?a:Math.min(1,a*1.6))});
+    if(v||o.zero)txt(cg,j*c+c/2,i*c+c/2+(o.fs||20)*.36,v,{fs:o.fs||20,at:{fill:(i==j?a:a*1.6)>.5?'#fff':'var(--ink)','font-weight':600}});cells.push([cg,i,j])});
+    if(o.rec)txt(g,n*c+20,i*c+c/2+7,o.rec[i],{fs:19,ta:'start',at:{class:'rc mu'}})});
+  if(o.rec)txt(g,n*c+20,-14,'recall',{fs:17,ta:'start',at:{class:'mu'}});
+  return cells}
+B['g-conf']=sec=>{const s=sec.querySelector('svg');
+  const M=[[63,6,1,0,0,0],[11,59,1,2,3,0],[8,3,6,0,0,0],[0,2,0,10,0,1],[0,1,0,0,8,0],[1,4,0,0,0,24]];
+  const cells=matrix(s,M,{x:110,y:70,c:68,col:C,rec:['90 %','78 %','35 %','77 %','89 %','83 %']});
+  cells.forEach(([g,i,j])=>{if(i<2&&j<2)g.classList.add('k1');if(i==2)g.classList.add('k2')});
+  const st=document.createElement('style');st.textContent='#g-conf.st1:not(.st2) .c:not(.k1),#g-conf.st2 .c:not(.k2){opacity:.13}#g-conf .c{transition:opacity .6s}#g-conf.st2 .rc{opacity:.2}';sec.appendChild(st);
+  const hl=cls(el(s,'g'),'o1');[[1,0],[0,1]].forEach(([i,j])=>el(hl,'rect',{x:110+j*68,y:70+i*68,width:68,height:68,fill:'none',stroke:'var(--cr)','stroke-width':4,rx:4}));
+  const b3=cls(el(s,'g'),'on2');txt(b3,600,70+2*68+48,'35 %',{fs:44,ta:'start',at:{'font-weight':700,class:'cr'}});
+  const r=rnd(3),sc=cls(el(s,'g'),'on1');
+  cloud(r,60,905,300,55,66).forEach(([x,y])=>el(sc,'circle',{cx:x,cy:y,r:6,fill:'var(--c1)',opacity:.85}));
+  cloud(r,60,995,300,55,66).forEach(([x,y])=>el(sc,'circle',{cx:x,cy:y,r:6,fill:'var(--c2)',opacity:.85}));
+  txt(sc,830,160,'1',{fs:26,at:{'font-weight':700,fill:'var(--c1)'}});txt(sc,1030,160,'2',{fs:26,at:{'font-weight':700,fill:'var(--c2)'}});
+  const c3=cls(el(s,'g'),'on2');cloud(r,17,950,300,30,42).forEach(([x,y])=>el(c3,'circle',{cx:x,cy:y,r:7,fill:'var(--c3)',stroke:'#fff','stroke-width':1.5}));txt(c3,925,480,'3',{fs:26,at:{'font-weight':700,class:'cr'}});
+  cls(txt(s,925,540,'esquema',{fs:15,at:{class:'mu'}}),'on1');
+};
+
+/* ---------- Glass: asimetría + stump ---------- */
+B['g-skew']=sec=>{const s=sec.querySelector('svg');
+  const hs=[250,62,38,24,15,10,6,4],bx=70;
+  hs.forEach((h,i)=>{const r=el(s,'rect',{x:bx+i*54,y:400-h,width:46,height:h,fill:'var(--gr)',class:'in'});r.style.transformOrigin=`0 400px`;r.style.setProperty('--d',(i*.06)+'s')});
+  el(s,'path',{d:`M${bx-10} 400H${bx+440}`,stroke:'var(--ink)','stroke-width':2});
+  txt(s,bx+23,428,'0',{fs:20,at:{'font-weight':600}});
+  txt(s,bx+215,60,'V6 – V9',{fs:28,at:{'font-weight':700}});
+  let d='';for(let x=0;x<=440;x+=4){const z=(x-150)/80;d+=(x?'L':'M')+(bx-10+x)+' '+(400-150*Math.exp(-z*z/2)).toFixed(1)}
+  const cu=el(s,'path',{d,fill:'none',stroke:'var(--cr)','stroke-width':4,'stroke-dasharray':'10 7',class:'in'});cu.style.setProperty('--d','.7s');
+  const lb=cls(el(s,'g'),'in');lb.style.setProperty('--d','.9s');icon(lb,'bell',bx+330,230,.9,'var(--cr)');txt(lb,bx+330,280,'Naive Bayes',{fs:20,at:{'font-weight':600,class:'cr'}});
+  const T=cls(el(s,'g'),'on1');const rx=880;
+  txt(T,rx,60,'AdaBoost.M1 · DecisionStump',{fs:24,at:{'font-weight':700}});
+  el(T,'path',{d:`M${rx} 130L${rx-110} 240M${rx} 130L${rx+110} 240`,stroke:'var(--ink)','stroke-width':3});
+  el(T,'circle',{cx:rx,cy:130,r:22,fill:'var(--pr)'});txt(T,rx,172,'1 corte',{fs:17,ta:'start',at:{class:'mu',x:rx+30,y:136}});
+  [[rx-110,0],[rx+110,1]].forEach(([x,c])=>{el(T,'rect',{x:x-26,y:240,width:52,height:40,rx:5,fill:C[c]});el(T,'path',{d:`M${x} 280V${388}`,stroke:'var(--mu)','stroke-width':2,'marker-end':'url(#ah)'})});
+  defs(s);
+  [0,1,2,3,4,5].forEach(c=>{const x=c<2?(c?rx+110:rx-110):rx-250+c*100,y=c<2?410:470;
+    const g=el(T,'g');if(c>=2)g.setAttribute('opacity',.35);el(g,'circle',{cx:x,cy:y,r:16,fill:C[c]});txt(g,x,y+6,c+1,{fs:16,at:{fill:'#fff','font-weight':700}});
+    if(c>=2)el(T,'path',{d:`M${x-14} ${y-14}L${x+14} ${y+14}M${x+14} ${y-14}L${x-14} ${y+14}`,stroke:'var(--cr)','stroke-width':4})});
+  txt(T,rx,540,'2 hojas · 6 clases',{fs:22,at:{'font-weight':700,class:'cr'}});
+};
+
+/* ---------- Glass: ENN ---------- */
+B['g-enn']=sec=>{const s=sec.querySelector('svg');const r=rnd(19);
+  const A=cloud(r,70,270,290,92,88).map(p=>[...p,0]),Bp=cloud(r,76,420,290,92,88).map(p=>[...p,1]),P=[...A,...Bp];
+  P.forEach(p=>{p[0]=Math.max(30,Math.min(670,p[0]));p[1]=Math.max(30,Math.min(560,p[1]))});
+  const sc=P.map((p,i)=>{const d=P.map((q,j)=>[j==i?1e9:(p[0]-q[0])**2+(p[1]-q[1])**2,q[2]]).sort((a,b)=>a[0]-b[0]).slice(0,5);return d.filter(x=>x[1]!=p[2]).length+(p[2]?(420-p[0]):(p[0]-270))/1000});
+  const rm=new Set();[[0,11],[1,25]].forEach(([c,k])=>P.map((p,i)=>[sc[i],i]).filter(x=>P[x[1]][2]==c).sort((a,b)=>b[0]-a[0]).slice(0,k).forEach(x=>rm.add(x[1])));
+  const st=document.createElement('style');st.textContent='#g-enn .pt{transform-box:fill-box;transform-origin:center;transition:opacity .7s,transform .7s,stroke .4s,stroke-width .4s}#g-enn.st1 .rm{stroke:var(--cr);stroke-width:3.5}#g-enn.st2 .rm{opacity:0;transform:scale(.1)}';sec.appendChild(st);
+  P.forEach((p,i)=>el(s,'circle',{cx:p[0],cy:p[1],r:7,fill:C[p[2]],stroke:'#fff','stroke-width':1,class:'pt'+(rm.has(i)?' rm':'')}));
+  [[0,90],[1,200]].forEach(([c,y])=>{el(s,'circle',{cx:770,cy:y-12,r:12,fill:C[c]});txt(s,800,y-4,'clase '+(c+1),{fs:22,ta:'start',at:{'font-weight':600}});cnt(s,1110,y+4,c?[76,76,51]:[70,70,59],{fs:56,ta:'end',d:0,at:{'font-weight':700}})});
+  const pf=cls(el(s,'g'),'on1');txt(pf,770,280,'RemoveMisclassified (IB3) · dentro de cada fold',{fs:17,ta:'start',at:{class:'mu'}});
+  const X=cls(el(s,'g'),'on3');
+  [['Submuestreo · SMOTE',0],['Selección de atributos',1]].forEach(([t,k])=>{const y=340+k*120;
+    el(X,'rect',{x:760,y,width:400,height:96,rx:8,fill:'#fff',stroke:'var(--ln)','stroke-width':2});
+    if(k==0){el(X,'path',{d:`M790 ${y+70}H850M820 ${y+70}V${y+26}M796 ${y+34}H844`,stroke:'var(--pr)','stroke-width':3,fill:'none'});el(X,'circle',{cx:798,cy:y+52,r:9,fill:'var(--pr)'});el(X,'circle',{cx:842,cy:y+46,r:6,fill:'var(--pr)'})}
+    else[0,1,2,3,4].forEach(j=>el(X,'rect',{x:788+j*13,y:y+26,width:8,height:46,fill:j%2?'var(--gr)':'var(--pr)'}));
+    txt(X,880,y+56,t,{fs:21,ta:'start',at:{'font-weight':600}});
+    el(X,'path',{d:`M760 ${y}L1160 ${y+96}`,stroke:'var(--cr)','stroke-width':4})});
+};
+
+/* ---------- Glass: parámetros ---------- */
+B['g-par']=sec=>{const s=sec.querySelector('svg');const r=rnd(31);
+  const st=document.createElement('style');st.textContent='#g-par .dt{transition:opacity .6s}#g-par.st1 .dt{opacity:.15}#g-par .ib{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .8s cubic-bezier(.3,.7,.2,1) var(--d)}#g-par.st1 .ib{transform:scaleY(1)}#g-par .grow{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .6s cubic-bezier(.3,1.4,.5,1) var(--d)}#g-par.st2 .grow{transform:scale(1)}';sec.appendChild(st);
+  txt(s,300,40,'Naive Bayes',{fs:28,at:{'font-weight':700}});cls(txt(s,300,72,'por defecto: una normal por clase',{fs:19,at:{class:'mu'}}),'off1');cls(txt(s,300,72,'discretización supervisada (MDLP)',{fs:19,at:{class:'prf'}}),'on1');
+  const X=v=>80+v*44,base=300,col=['var(--pr)','var(--oc)'];
+  const gen=(n,z,off,mu)=>Array.from({length:n},()=>r()<z?0:Math.min(9.8,off+(-Math.log(1-r()))*mu));
+  const D=[gen(40,.35,.4,1.6),gen(40,.15,2,2.2)];
+  const stk={};D.forEach((arr,c)=>arr.slice().sort((a,b)=>a-b).forEach(v=>{const b=Math.round(v/.4),k=stk[b]=(stk[b]||0)+1;el(s,'circle',{cx:X(b*.4),cy:base-5-(k-1)*5.6,r:2.7,fill:col[c],class:'dt'})}));
+  el(s,'path',{d:`M50 ${base}H${X(10)+10}`,stroke:'var(--ink)','stroke-width':2});txt(s,X(0),base+24,'0',{fs:18,at:{'font-weight':600}});txt(s,X(10),base+24,'V6–V9',{fs:16,ta:'end',at:{class:'mu'}});
+  [['clase A',0],['clase B',1]].forEach(([t,c])=>{el(s,'circle',{cx:400,cy:128+c*24,r:6,fill:col[c]});txt(s,412,134+c*24,t,{fs:16,ta:'start'})});
+  const cu=cls(el(s,'g'),'off1');D.forEach((arr,c)=>{const m=arr.reduce((a,b)=>a+b)/arr.length,sd=Math.sqrt(arr.reduce((a,b)=>a+(b-m)**2,0)/arr.length);let d='';for(let x=-1.1;x<=10;x+=.1){const y=base-140*Math.exp(-(((x-m)/sd)**2)/2);d+=(d?'L':'M')+X(x).toFixed(1)+' '+y.toFixed(1)}el(cu,'path',{d,fill:'none',stroke:col[c],'stroke-width':3.5,'stroke-dasharray':'9 6'})});
+  txt(cu,300,104,'P(x | clase) ≈ campana',{fs:20,at:{'font-weight':600,class:'cr'}});
+  const cuts=[.6,2.6,5.2],ed=[-1,...cuts,10],I=cls(el(s,'g'),'on1');
+  cuts.forEach(v=>el(I,'path',{d:`M${X(v)} 120V${base+10}`,stroke:'var(--ink)','stroke-width':2,'stroke-dasharray':'5 5'}));
+  txt(I,300,104,'P(intervalo | clase) = frecuencia',{fs:20,at:{'font-weight':600,class:'prf'}});
+  for(let k=0;k<4;k++){const a=ed[k],b=ed[k+1],cx=(X(Math.max(a,-.4))+X(b))/2;D.forEach((arr,c)=>{const fr=arr.filter(v=>v>=a&&v<b).length/arr.length,h=fr*300;if(!h)return;
+    const e=el(s,'rect',{x:cx-21+c*23,y:base-h,width:19,height:h,fill:col[c],class:'ib'});e.style.setProperty('--d',(k*.1+c*.05)+'s');txt(I,cx-11.5+c*23,base-h-7,Math.round(fr*100),{fs:14,at:{'font-weight':600}})})}
+  cnt(s,300,405,[48.6,70.6],{fs:64,at:{'font-weight':700}});cls(txt(s,300,445,'+22,0',{fs:24,at:{'font-weight':700,class:'prf'}}),'on1');
+  const rx=880;txt(s,rx,40,'AdaBoost.M1',{fs:28,at:{'font-weight':700}});cls(txt(s,rx,72,'base: DecisionStump',{fs:19,at:{class:'mu'}}),'off2');cls(txt(s,rx,72,'base: J48',{fs:19,at:{class:'prf'}}),'on2');
+  const T=[[0,rx,110,-1],[1,rx-120,190,0],[2,rx+120,190,0],[3,rx-180,265,1],[4,rx-60,265,1],[5,rx+60,265,2],[6,rx+180,265,2],[7,rx-210,330,3],[8,rx-150,330,3],[9,rx+150,330,6],[10,rx+210,330,6]];
+  T.forEach(([k,x,y,p])=>{if(p<0)return;const q=T[p];const g=el(s,'g',{class:k>2?'grow':''});if(k>2)g.style.setProperty('--d',(k*.06)+'s');el(g,'path',{d:`M${q[1]} ${q[2]}L${x} ${y}`,stroke:'var(--ink)','stroke-width':2.5})});
+  T.forEach(([k,x,y])=>{const g=el(s,'g',{class:k>2?'grow':''});if(k>2)g.style.setProperty('--d',(k*.06)+'s');el(g,'circle',{cx:x,cy:y,r:k?13:16,fill:[3,4,5,7,8,9,10].includes(k)?C[(k*5)%6]:'var(--pr)'})});
+  cnt(s,rx,405,[44.9,44.9,74.3],{fs:64,at:{'font-weight':700}});cls(txt(s,rx,445,'+29,4',{fs:24,at:{'font-weight':700,class:'prf'}}),'on2');
+};
+
+/* ---------- Glass: resultados finales ---------- */
+B['g-slope']=sec=>{const s=sec.querySelector('svg');
+  const N=['J48','JRip','RandomForest','Naive Bayes','REPTree','Multilayer P.','Bagging','AdaBoost.M1'],ADJ=[3,7];
+  const M=[{a:[66.8,69.6,79.4,48.6,66.4,66.8,72.4,44.9],b:[69.2,61.2,78.5,70.6,63.6,65.9,71.0,74.3],dom:[40,84],d:1,hide:[]},{a:[35,12,35,24,18,6,18,0],b:[47,0,47,41,29,18,24,0],dom:[-2,52],d:0,hide:[3,7]}];
+  const X1=360,X2=760,Y=(v,m)=>520-(v-M[m].dom[0])/(M[m].dom[1]-M[m].dom[0])*470;
+  const G=cls(el(s,'g'),'dim2');
+  el(G,'path',{d:`M${X1} 40V530M${X2} 40V530`,stroke:'var(--ln)','stroke-width':2});
+  txt(G,X1,570,'línea base',{fs:20,at:{class:'mu'}});txt(G,X2,570,'configuración final',{fs:20,at:{class:'mu'}});
+  cls(txt(G,60,40,'acierto %',{fs:26,ta:'start',at:{'font-weight':700}}),'o0');cls(txt(G,60,40,'recall clase 3',{fs:26,ta:'start',at:{'font-weight':700,class:'cr'}}),'on1');
+  const lg=cls(el(G,'g'),'o0');el(lg,'path',{d:'M960 520H1010',stroke:'var(--pr)','stroke-width':4,'stroke-dasharray':'10 7'});txt(lg,1020,526,'parámetros ajustados',{fs:17,ta:'start',at:{class:'mu'}});
+  el(lg,'path',{d:'M960 552H1010',stroke:'var(--pr)','stroke-width':4});txt(lg,1020,558,'ENN clases 1-2',{fs:17,ta:'start',at:{class:'mu'}});
+  const L=N.map((_,i)=>{const g=el(G,'g');g.style.transition='opacity .5s';return{g,l:el(g,'line',{x1:X1,x2:X2,'stroke-width':4,'stroke-linecap':'round','stroke-dasharray':ADJ.includes(i)?'10 7':'none'}),c1:el(g,'circle',{cx:X1,r:7}),c2:el(g,'circle',{cx:X2,r:7}),t:el(g,'text',{x:X2+22,'font-size':19}),lv:el(g,'text',{x:X1-18,'font-size':17,'text-anchor':'end',class:'mu'})}});
+  const big=txt(G,1100,300,'',{fs:64,at:{'font-weight':700}}),sm=txt(G,1100,340,'mejoran',{fs:20,at:{class:'mu'}});
+  const B2=cls(el(s,'g'),'on2');el(B2,'rect',{x:120,y:200,width:940,height:170,rx:6,fill:'#fbe9eb'});
+  const r=rnd(5);cloud(r,30,220,285,26,22).forEach(([x,y])=>el(B2,'circle',{cx:x,cy:y,r:5,fill:'var(--c1)'}));cloud(r,30,268,285,26,22).forEach(([x,y])=>el(B2,'circle',{cx:x,cy:y,r:5,fill:'var(--c2)'}));
+  txt(B2,350,280,'Solapamiento ≠ ruido',{fs:44,ta:'start',at:{'font-weight':700,class:'cr'}});
+  txt(B2,350,322,'dataset pequeño → ajustar los algoritmos, no recortar datos',{fs:22,ta:'start'});
+  return n=>{const m=Math.min(n,1),D=M[m],vis=N.map((_,i)=>!D.hide.includes(i));
+    const dodge=(arr,gap)=>{arr.sort((a,b)=>a.y-b.y);for(let k=1;k<arr.length;k++)if(arr[k].y-arr[k-1].y<gap)arr[k].y=arr[k-1].y+gap;return arr};
+    const lab=dodge(N.map((_,i)=>({i,y:Y(D.b[i],m)})).filter(z=>vis[z.i]),24),ll=dodge(N.map((_,i)=>({i,y:Y(D.a[i],m)})).filter(z=>vis[z.i]),20);
+    let up=0,tot=0;L.forEach((o,i)=>{o.g.style.opacity=vis[i]?1:0;const a=D.a[i],b=D.b[i],c=b>a+.05?'var(--pr)':b<a-.05?'var(--cr)':'var(--gr)';
+      if(vis[i]){tot++;if(b>a+.05)up++}
+      [o.l,o.c1,o.c2].forEach(e=>{e.style.transition='stroke .6s,fill .6s';e.style.stroke=c;e.style.fill=c});
+      tw(o.l,{y1:Y(a,m),y2:Y(b,m)});tw(o.c1,{cy:Y(a,m)});tw(o.c2,{cy:Y(b,m)});
+      const z=lab.find(q=>q.i==i),w=ll.find(q=>q.i==i);if(z)tw(o.t,{y:z.y+7});if(w)tw(o.lv,{y:w.y+6});
+      o.t.textContent=N[i]+'  '+f(b,D.d)+(m?' %':'');o.t.style.fill=c;o.lv.textContent=f(a,D.d)});
+    big.textContent=up+' / '+tot;big.style.fill='var(--pr)';sm.textContent=up==1?'mejora':'mejoran'}};
+
+/* ---------- Wdbc ---------- */
+B['w-base']=sec=>{bars(sec.querySelector('.bars'),[['Multilayer Perceptron',96.7],['RandomForest',96.5],['Bagging',95.1],['AdaBoost.M1',94.7],['J48',93.3],['Naive Bayes',93.0],['JRip',92.3],['REPTree',92.3]],{zr:62.7});
+  const s=sec.querySelector('svg'),g=cls(el(s,'g'),'on1');const x1=250+(96.7-90)/10*760,x2=250+(92.3-90)/10*760;
+  el(g,'path',{d:`M${x2} 500V520H${x1}V500`,fill:'none',stroke:'var(--cr)','stroke-width':3});
+  txt(g,(x1+x2)/2,556,'≈ 4 puntos  ·  ≈ 25 de 569',{fs:24,at:{'font-weight':700,class:'cr'}})};
+
+B['w-red']=sec=>{const s=sec.querySelector('svg');const r=rnd(23);
+  const F=['radio','textura','perímetro','área','suavidad','compacidad','concavidad','pts. cóncavos','simetría','dim. fractal'],H=['media','SE','peor'];
+  const st=document.createElement('style');st.textContent='#w-red .sq{transition:transform 1.1s cubic-bezier(.3,.7,.2,1) var(--d),fill .6s}#w-red.st2 .hot{fill:var(--cr)}';sec.appendChild(st);
+  const gx=470,gy=40,p=50,S=[];
+  for(let i=0;i<10;i++)for(let j=0;j<3;j++){const q=el(s,'rect',{x:0,y:0,width:42,height:42,rx:4,fill:'var(--pr)',class:'sq'+([0,2,3].includes(i)&&j==0?' hot':'')});q.style.setProperty('--d',(r()*.3).toFixed(2)+'s');
+    S.push([q,[60+r()*1060,30+r()*500],[gx+j*p,gy+i*p]])}
+  cls(txt(s,590,300,'30 atributos',{fs:48,at:{'font-weight':700,stroke:'#fff','stroke-width':10,'paint-order':'stroke'}}),'o0');
+  const L=cls(el(s,'g'),'on1');F.forEach((n,i)=>txt(L,gx-18,gy+i*p+28,n,{fs:20,ta:'end'}));H.forEach((n,j)=>txt(L,gx+j*p+21,gy-12,n,{fs:16,at:{class:'mu'}}));
+  txt(L,gx+3*p+40,gy+5*p,'10 medidas × 3',{fs:30,ta:'start',at:{'font-weight':700}});
+  const R2=cls(el(s,'g'),'on2');el(R2,'path',{d:`M${gx-150} ${gy+21}H${gx-140}V${gy+3*p+21}H${gx-150}M${gx-140} ${gy+2*p+21}H${gx-150}`,fill:'none',stroke:'var(--cr)','stroke-width':3});
+  txt(R2,gx-170,gy+1.5*p+28,'r = 0,998',{fs:24,ta:'end',at:{'font-weight':700,class:'cr'}});
+  const k=cls(el(s,'g'),'on2');cnt(k,1000,330,[0,0,21],{fs:72,d:0,at:{'font-weight':700,class:'cr'}});txt(k,1000,368,'pares con r > 0,9',{fs:20,at:{class:'mu'}});
+  cnt(k,1000,470,[0,0,44],{fs:48,d:0,at:{'font-weight':700}});txt(k,1000,502,'pares con r > 0,8',{fs:20,at:{class:'mu'}});
+  return n=>S.forEach(([q,a,b])=>{const[x,y]=n?b:a;q.style.transform=`translate(${x}px,${y}px)`})};
+
+B['w-rec']=sec=>{const s=sec.querySelector('svg');
+  matrix(s,[[198,14],[6,351]],{x:120,y:110,c:130,lab:['M','B'],col:['var(--cr)','var(--pr)'],rec:['93,4 %','98,3 %'],fs:34,fl:26});
+  el(s,'rect',{x:120+130,y:110,width:130,height:130,fill:'none',stroke:'var(--cr)','stroke-width':5,rx:4});
+  txt(s,315,410,'14 malignos → benignos',{fs:21,at:{'font-weight':600,class:'cr'}});
+  const g=cls(el(s,'g'),'on1');[['M',212,'var(--cr)',140],['B',357,'var(--pr)',210]].forEach(([n,v,c,y])=>{txt(g,580,y+26,n,{fs:26,ta:'end',at:{'font-weight':700,fill:c}});const r=el(g,'rect',{x:596,y,width:v*1.05,height:40,fill:c});txt(g,606+v*1.05,y+29,v,{fs:22,ta:'start',at:{'font-weight':700}})});
+  const r=rnd(41),h=cls(el(s,'g'),'on2');cloud(r,70,700,470,26,22).forEach(([x,y])=>el(h,'circle',{cx:x,cy:y,r:5.5,fill:'var(--pr)',opacity:.85}));
+  cloud(r,45,940,460,95,48).forEach(([x,y])=>el(h,'circle',{cx:x,cy:y,r:5.5,fill:'var(--cr)',opacity:.85}));
+  txt(h,700,560,'B concentrados',{fs:19,at:{class:'mu'}});txt(h,940,560,'M dispersos',{fs:19,at:{class:'mu'}});
+};
+
+B['w-med']=sec=>{const s=sec.querySelector('svg');defs(s);
+  const st=document.createElement('style');st.textContent='#w-med .bx{transition:stroke .5s}#w-med.st1:not(.st2) .b1,#w-med.st2 .b2{stroke:var(--cr);stroke-width:4}#w-med .cb{transition:opacity .6s var(--d),fill .6s}#w-med.st1 .cb.out{opacity:.12}#w-med .sm{transition:width 1s ease .2s}#w-med.st2 .sm{width:375px}';sec.appendChild(st);
+  const box=(x,y,w,t,c='')=>{el(s,'rect',{x,y,width:w,height:58,rx:6,fill:'#fff',stroke:'var(--ln)','stroke-width':2.5,class:'bx '+c});txt(s,x+w/2,y+36,t,{fs:20,at:{'font-weight':600}})};
+  box(0,20,190,'Entrenamiento');box(250,20,220,'CFS + genético','b1');box(530,20,150,'SMOTE','b2');box(740,20,140,'Modelo');box(980,62,180,'Resultado');
+  box(0,110,190,'Test');el(s,'rect',{x:250,y:110,width:430,height:58,rx:6,fill:'#fff',stroke:'var(--ln)','stroke-width':2.5,'stroke-dasharray':'6 6'});txt(s,465,146,'solo las columnas elegidas',{fs:19,at:{class:'mu'}});
+  arrow(s,'M190 49H246');arrow(s,'M470 49H526');arrow(s,'M680 49H736');arrow(s,'M880 49L976 84');arrow(s,'M190 139H246');arrow(s,'M680 139H880L976 108');
+  const keep=new Set([22,27,1,7,12,23,24,26,6,3,13,28,20]);
+  for(let i=0;i<30;i++){const r=el(s,'rect',{x:40+i*17,y:270,width:12,height:170,fill:'var(--pr)',class:'cb'+(keep.has(i)?'':' out')});r.style.setProperty('--d',(i*.02)+'s')}
+  cnt(s,300,500,[30,12.7],{fs:56,at:{'font-weight':700}});cls(txt(s,300,536,'atributos de media',{fs:19,at:{class:'mu'}}),'on1');
+  const g=cls(el(s,'g'),'on2');
+  [['M','var(--cr)',290],['B','var(--pr)',380]].forEach(([n,c,y])=>txt(g,700,y+30,n,{fs:26,ta:'end',at:{'font-weight':700,fill:c}}));
+  el(g,'rect',{x:716,y:290,width:223,height:44,fill:'var(--cr)'});el(g,'rect',{x:716,y:290,width:223,height:44,fill:'var(--cr)',opacity:.45,class:'sm'});
+  el(g,'rect',{x:716,y:380,width:375,height:44,fill:'var(--pr)'});
+  cnt(g,1110,321,[212,212,357],{fs:24,ta:'start',d:0,at:{'font-weight':700}});txt(g,1110,412,'357',{fs:24,ta:'start',at:{'font-weight':700}});
+  txt(g,940,480,'+145 sintéticos (SMOTE)',{fs:22,at:{'font-weight':600,class:'cr'}});
+};
+
+/* ---------- dotplot (Wdbc y Ames) ---------- */
+function dotplot(s,o){const N=o.names,x0=250,x1=o.w-170,rowY=i=>80+i*56,col=o.col;
+  const X=(v,m)=>{const[a,b]=o.m[m].dom;return x0+(v-a)/(b-a)*(x1-x0)};
+  N.forEach((n,i)=>{txt(s,x0-30,rowY(i)+7,n,{fs:20,ta:'end'});el(s,'path',{d:`M${x0} ${rowY(i)}H${x1}`,stroke:'var(--ln)','stroke-width':2})});
+  const my=rowY(N.length)+20;el(s,'path',{d:`M30 ${my-34}H${o.w}`,stroke:'var(--ink)','stroke-width':1.5});
+  const ml=txt(s,x0-30,my+8,'',{fs:21,ta:'end',at:{'font-weight':700}});
+  const TK=o.m.map((m,k)=>{const g=el(s,'g');g.style.transition='opacity .5s';m.ticks.forEach(t=>{txt(g,X(t,k),46,f(t,m.d),{fs:16,at:{class:'mu'}})});txt(g,x0-30,46,m.t,{fs:18,ta:'end',at:{'font-weight':700}});return g});
+  o.leg.forEach((l,k)=>{const g=cls(el(s,'g'),k?'on'+k:'');el(g,'circle',{cx:x0+k*250,cy:12,r:9,fill:col[k]});txt(g,x0+k*250+18,18,l,{fs:18,ta:'start'})});
+  const df=el(s,'defs');col.forEach((c,k)=>{const mk=el(df,'marker',{id:o.id+'m'+k,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:12,markerHeight:12,markerUnits:'userSpaceOnUse',orient:'auto-start-reverse'});el(mk,'path',{d:'M0 0L10 5L0 10z',fill:c})});
+  const Ar=o.m[0].s.map((ser,k)=>k?ser.map((v,i)=>{const a=el(s,'line',{x1:X(ser[i],0),x2:X(ser[i],0),y1:rowY(i)+(k==1?-4:4),y2:rowY(i)+(k==1?-4:4),stroke:col[k],'stroke-width':3,'marker-end':`url(#${o.id}m${k})`});a.style.transition='opacity .4s';a.style.opacity=0;return a}):null);
+  const Dt=o.m[0].s.map((ser,k)=>ser.map((v,i)=>{const c=el(s,'circle',{cx:X(v,0),cy:rowY(i),r:10,fill:col[k],stroke:'#fff','stroke-width':2});c.style.transition='opacity .5s';return c}));
+  const MT=o.m[0].s.map((_,k)=>{const t=txt(s,x0+60+k*150,my+8,'',{fs:26,at:{'font-weight':700,fill:col[k]}});t.style.transition='opacity .5s';return t});
+  const Tl=o.m[0].s.map((ser,k)=>ser.map((v,i)=>{const t=el(s,'text',{x:X(v,0),y:rowY(i)-15,'font-size':15,'text-anchor':'middle','font-weight':600,fill:k?col[k]:'#848b96'});t.style.transition='opacity .5s';t.style.opacity=0;return t}));
+  const labels=(M,mi,v)=>N.forEach((_,i)=>{let vs=[];for(let k=0;k<3;k++)if(k<v&&M.s[k])vs.push({k,x:X(M.s[k][i],mi),t:f(M.s[k][i],M.vd??1)});
+    vs=vs.filter(z=>!vs.some(w=>w.k>z.k&&w.t==z.t));vs.sort((a,b)=>a.x-b.x);
+    const cl=[];vs.forEach((z,j)=>{if(j&&z.x-vs[j-1].x<38)cl[cl.length-1].push(z);else cl.push([z])});
+    const U=-15,D=28;cl.forEach(c=>{if(c.length==1)Object.assign(c[0],{a:'middle',dx:0,dy:U});
+      else if(c.length==2&&c[1].x-c[0].x>=14){Object.assign(c[0],{a:'end',dx:6,dy:U});Object.assign(c[1],{a:'start',dx:-6,dy:U})}
+      else{Object.assign(c[0],{a:'end',dx:6,dy:U});Object.assign(c[1],{a:'middle',dx:0,dy:D});if(c[2])Object.assign(c[2],{a:'start',dx:-6,dy:U})}});
+    Tl.forEach((ser,k)=>{const t=ser[i],z=vs.find(q=>q.k==k);t.style.opacity=z?1:0;if(z){t.setAttribute('text-anchor',z.a);tw(t,{x:z.x+z.dx,y:rowY(i)+z.dy});t.textContent=z.t}})});
+  let vis=[1,0,0];
+  return n=>{const{mi,v}=o.sched(n),M=o.m[mi];TK.forEach((g,k)=>g.style.opacity=k==mi?1:0);ml.textContent=M.ml;
+    Ar.forEach((ser,k)=>ser&&ser.forEach((a,i)=>{const bx=X(M.s[0][i],mi),tx=X(M.s[k][i],mi),dx=tx-bx,sg=Math.sign(dx)||1,on=k<v&&Math.abs(dx)>34;
+      if(on&&!a._on){a.setAttribute('x1',bx+sg*11);a.setAttribute('x2',bx+sg*11)}a._on=on;a.style.opacity=on?1:0;tw(a,{x1:bx+sg*11,x2:tx-sg*12})}));
+    Dt.forEach((ser,k)=>ser.forEach((c,i)=>{const on=k<v;if(on&&!vis[k])c.setAttribute('cx',X(M.s[0][i],mi));c.style.opacity=on?1:0;tw(c,{cx:X(M.s[k][i],mi)})}));
+    labels(M,mi,v);
+    MT.forEach((t,k)=>{t.textContent=f(M.mean[k],M.md??M.d);t.style.opacity=k<v?1:0});vis=[0,1,2].map(k=>k<v?1:0)}}
+
+B['w-res']=sec=>{const s=sec.querySelector('svg');
+  return dotplot(s,{id:'wr',w:1180,names:['J48','JRip','RandomForest','Naive Bayes','REPTree','Multilayer P.','Bagging','AdaBoost.M1'],col:['var(--gr)','var(--pr)','var(--oc)'],leg:['línea base','SC','SC + SMOTE'],
+    m:[{t:'acierto %',dom:[91.6,97.6],ticks:[92,93,94,95,96,97],d:0,ml:'media',md:1,mean:[94.2,94.8,94.8],s:[[93.3,92.3,96.5,93.0,92.3,96.7,95.1,94.7],[93.8,95.3,96.3,94.0,93.2,97.0,95.3,93.9],[94.7,95.3,96.7,94.2,92.6,95.6,94.9,94.2]]},
+       {t:'falsos negativos',dom:[27,8],ticks:[25,20,15,10],d:0,vd:0,ml:'total',mean:[138,124,121],s:[[15,18,14,22,25,11,15,18],[11,14,14,21,20,10,13,21],[17,13,11,20,19,11,15,15]]}],
+    sched:n=>({mi:n>=3?1:0,v:n>=3?3:n+1})})};
+
+/* ---------- Ames ---------- */
+B['a-base']=sec=>{bars(sec.querySelector('.bars'),[['RandomForest',69.0],['AdaBoost.M1',68.0,'','J48'],['Multilayer P.',67.2,'','H=o'],['Naive Bayes',64.6,'','disc.'],['Bagging',63.3],['J48',62.3],['JRip',60.1],['REPTree',58.5]],{zr:20.2});
+  const s=sec.querySelector('svg'),g=cls(el(s,'g'),'on1');txt(g,1000,90,'Naive Bayes',{fs:22,at:{'font-weight':700}});txt(g,1000,116,'+ discretización',{fs:18,at:{class:'mu'}});
+  [['Glass',22.0,'var(--pr)',180],['Ames',0.9,'var(--oc)',290]].forEach(([n,v,c,y])=>{txt(g,880,y+30,n,{fs:20,ta:'start',at:{'font-weight':600}});el(g,'rect',{x:880,y:y+44,width:Math.max(6,v*10),height:36,fill:c});txt(g,890+Math.max(6,v*10),y+71,'+'+f(v),{fs:24,ta:'start',at:{'font-weight':700}})})};
+
+function house(p,x,y,k,c){const g=el(p,'g',{transform:`translate(${x} ${y}) scale(${k})`});g.style.color=c;ICO.house(g);return g}
+B['a-ord']=sec=>{const s=sec.querySelector('svg');
+  const cut=['123.950 $','146.400 $','178.200 $','229.900 $'],w=200,x0=90,bc=['#d6e3f0','#a9c4df','#6f9cc8','#3b74aa','#0b4f8a'];
+  const g0=cls(el(s,'g'),'off1');
+  bc.forEach((c,i)=>el(g0,'rect',{x:x0+i*w,y:250,width:w-4,height:44,fill:c}));cut.forEach((t,i)=>{el(g0,'path',{d:`M${x0+(i+1)*w-2} 236V310`,stroke:'var(--ink)','stroke-width':2.5});txt(g0,x0+(i+1)*w-2,340,t,{fs:19})});
+  txt(g0,x0+500,392,'precio de venta',{fs:20,at:{class:'mu'}});
+  house(g0,x0+2*w-74,150,1.5,'var(--pr)');house(g0,x0+2*w+70,150,1.5,'var(--pr)');txt(g0,x0+2*w-2,162,'≈',{fs:40,at:{'font-weight':700,class:'cr'}});
+  el(g0,'path',{d:`M${x0+2*w-74} 196L${x0+2*w-74} 246M${x0+2*w+70} 196L${x0+2*w+70} 246`,stroke:'var(--mu)','stroke-width':2,'stroke-dasharray':'4 4'});
+  const M=[[461,114,7,1,0],[111,382,89,4,1],[21,161,304,97,4],[3,21,114,388,55],[2,3,15,85,487]];
+  const G=cls(el(s,'g'),'on1');const cells=matrix(G,M,{x:250,y:70,c:86,rl:120,lab:['≤124k','124–146k','146–178k','178–230k','>230k'],fl:15,fs:22,rec:['79 %','65 %','52 %','67 %','82 %']});
+  cells.forEach(([g,i,j])=>{if(Math.abs(i-j)==1)g.classList.add('nb')});
+  const st=document.createElement('style');st.textContent='#a-ord .c{transition:opacity .6s}#a-ord.st2 .c:not(.nb){opacity:.15}';sec.appendChild(st);
+  const k=cls(el(s,'g'),'on2');cnt(k,1010,290,[0,0,91],{fs:84,d:0,at:{'font-weight':700,class:'cr'}});txt(k,1010,330,'% de errores entre vecinos',{fs:19,at:{class:'mu'}});txt(k,1010,380,'826 de 908',{fs:22,at:{'font-weight':600}});
+};
+
+B['a-attr']=sec=>{const s=sec.querySelector('svg');const r=rnd(77);
+  const ty=shuffle([...Array(34).fill(0),...Array(46).fill(1)],r),dead=new Set();let a=0,b=0;
+  ty.forEach((t,i)=>{if(t==1&&b<14&&r()<.4){dead.add(i);b++}else if(t==0&&a<13&&r()<.5){dead.add(i);a++}});
+  ty.forEach((t,i)=>{if(t==1&&b<14&&!dead.has(i)){dead.add(i);b++}if(t==0&&a<13&&!dead.has(i)){dead.add(i);a++}});
+  const st=document.createElement('style');st.textContent='#a-attr .at{transition:opacity .6s var(--d),fill .6s var(--d)}#a-attr.st1 .dd{opacity:.25;fill:var(--gr)}#a-attr .nd{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .4s var(--d)}#a-attr.st2 .nd{transform:scale(1)}';sec.appendChild(st);
+  ty.forEach((t,i)=>{const x=60+(i%10)*46,y=60+Math.floor(i/10)*46;const e=t?el(s,'circle',{cx:x+15,cy:y+15,r:15,fill:'var(--oc)'}):el(s,'rect',{x,y,width:30,height:30,rx:3,fill:'var(--pr)'});e.setAttribute('class','at'+(dead.has(i)?' dd':''));e.style.setProperty('--d',(r()*.4).toFixed(2)+'s')});
+  const lg=el(s,'g');el(lg,'rect',{x:60,y:448,width:22,height:22,rx:3,fill:'var(--pr)'});txt(lg,92,466,'34 numéricos',{fs:20,ta:'start'});el(lg,'circle',{cx:271,cy:459,r:11,fill:'var(--oc)'});txt(lg,290,466,'46 nominales',{fs:20,ta:'start'});
+  const d=cls(el(s,'g'),'on1');txt(d,60,520,'13 numéricos casi siempre 0',{fs:19,ta:'start',at:{class:'mu'}});txt(d,60,550,'14 nominales con un valor en > 90 %',{fs:19,ta:'start',at:{class:'mu'}});
+  const N=[{d:0,c:[]}],leaves=[0];for(let k=0;k<584;k++){const li=Math.floor(r()*leaves.length),p=leaves[li];const a1=N.push({d:N[p].d+1,c:[]})-1,a2=N.push({d:N[p].d+1,c:[]})-1;N[p].c=[a1,a2];leaves.splice(li,1,a1,a2)}
+  let lx=0;const md=Math.max(...N.map(n=>n.d));const pos=i=>{const n=N[i];if(!n.c.length){n.x=lx++;return n.x}n.x=(pos(n.c[0])+pos(n.c[1]))/2;return n.x};pos(0);
+  const T=el(s,'g'),sx=x=>620+x/(lx-1)*540,sy=dd=>40+dd/md*470;
+  N.forEach(n=>n.c.forEach(c=>{const e=el(T,'path',{d:`M${sx(n.x).toFixed(1)} ${sy(n.d).toFixed(1)}L${sx(N[c].x).toFixed(1)} ${sy(N[c].d).toFixed(1)}`,stroke:'var(--pr2)','stroke-width':1,class:'nd'});e.style.setProperty('--d',(N[c].d*.05).toFixed(2)+'s')}));
+  N.forEach(n=>{const e=el(T,'circle',{cx:sx(n.x).toFixed(1),cy:sy(n.d).toFixed(1),r:n.c.length?2.2:1.8,fill:n.c.length?'var(--pr)':'var(--oc)',class:'nd'});e.style.setProperty('--d',(n.d*.05).toFixed(2)+'s')});
+  const k=cls(el(s,'g'),'on2');el(k,'rect',{x:980,y:470,width:200,height:100,fill:'#fff',opacity:.9});cnt(k,1170,530,[0,0,1169],{fs:60,ta:'end',d:0,at:{'font-weight':700,class:'cr'}});txt(k,1170,560,'nodos en J48',{fs:19,ta:'end',at:{class:'mu'}});
+};
+
+B['a-sc']=sec=>{const s=sec.querySelector('svg');const r=rnd(5);
+  const id=shuffle([...Array(80).keys()],r),cfs=new Set(id.slice(0,16)),vot=new Set(id.slice(0,7));
+  const st=document.createElement('style');st.textContent='#a-sc .at{transition:opacity .6s var(--d),fill .6s var(--d)}#a-sc.st1 .at:not(.cf){opacity:.12}#a-sc.st2:not(.st3) .at:not(.vt){opacity:.12}#a-sc .rw{transition:opacity .5s}#a-sc.st3 .rw:not(.win){opacity:.3}';sec.appendChild(st);
+  for(let i=0;i<80;i++){const x=60+(i%10)*46,y=40+Math.floor(i/10)*46;const e=el(s,'circle',{cx:x+15,cy:y+15,r:15,fill:'var(--pr)',class:'at'+(cfs.has(i)?' cf':'')+(vot.has(i)?' vt':'')});e.style.setProperty('--d',(r()*.3).toFixed(2)+'s')}
+  const vc=cls(el(s,'g'),'on2');['J48','JRip','NB','REPTree','Bagging','AdaBoost'].forEach((n,i)=>{const x=60+(i%3)*150,y=440+Math.floor(i/3)*56;el(vc,'rect',{x,y,width:136,height:42,rx:21,fill:'#fff',stroke:'var(--oc)','stroke-width':2.5});txt(vc,x+68,y+28,n,{fs:18,at:{'font-weight':600}})});
+  cls(el(s,'g'),'');const tg=txt(s,1170,20,'5 folds',{fs:17,ta:'end',at:{class:'mu'}});
+  txt(s,820,60,'atributos',{fs:17,at:{class:'mu'}});txt(s,1060,60,'RandomForest',{fs:17,at:{class:'mu'}});
+  [['sin selección',80,69.2,0,''],['CFS · BestFirst',15.6,67.9,1,'win'],['envolvente + votos ≥ 3',6.6,62.6,2,'']].forEach(([n,a,acc,k,w],i)=>{const y=150+i*130,g=cls(el(s,'g',{class:'rw '+w}),k?'on'+k:'');
+    txt(g,560,y-28,n,{fs:22,ta:'start',at:{'font-weight':700}});txt(g,820,y+24,f(a,a%1?1:0),{fs:46,at:{'font-weight':700,class:k==2?'':'prf'}});txt(g,1060,y+24,f(acc)+' %',{fs:34,at:{'font-weight':600}});
+    if(w){const c=cls(el(g,'g'),'on3');el(c,'circle',{cx:530,cy:y-36,r:16,fill:'var(--pr)'});el(c,'path',{d:`M522 ${y-36}L528 ${y-29}L539 ${y-44}`,stroke:'#fff','stroke-width':3.5,fill:'none'})}});
+};
+
+B['a-tune']=sec=>{const s=sec.querySelector('svg');
+  const P=[['½√p = 4',70.5],['defecto',69.0],['√p = 9',69.2],['2√p = 18',68.7],['p = 80',63.7]];
+  const X=i=>60+i*112,Y=v=>460-(v-62)/(71.5-62)*380;
+  txt(s,40,30,'RandomForest · m atributos por división',{fs:22,ta:'start',at:{'font-weight':700}});
+  [64,66,68,70].forEach(v=>{el(s,'path',{d:`M40 ${Y(v)}H540`,stroke:'var(--ln)','stroke-width':1.5});txt(s,30,Y(v)+6,v,{fs:16,ta:'end',at:{class:'mu'}})});
+  const d=P.map(([,v],i)=>(i?'L':'M')+X(i)+' '+Y(v)).join('');
+  const pl=el(s,'path',{d,fill:'none',stroke:'var(--pr)','stroke-width':4,'stroke-dasharray':900,'stroke-dashoffset':900});pl.style.transition='stroke-dashoffset 1.6s ease .2s';pl.classList.add('ln');
+  const st=document.createElement('style');st.textContent='#a-tune.present .ln{stroke-dashoffset:0}#a-tune .bub{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .6s cubic-bezier(.3,1.3,.5,1) var(--d)}#a-tune.st1 .bub{transform:scale(1)}';sec.appendChild(st);
+  P.forEach(([n,v],i)=>{const g=cls(el(s,'g'),'in');g.style.setProperty('--d',(.3+i*.25)+'s');el(g,'circle',{cx:X(i),cy:Y(v),r:i?8:13,fill:i?'var(--pr)':'var(--cr)'});txt(g,X(i),Y(v)-(i?18:24),f(v),{fs:i?18:24,at:{'font-weight':700,class:i?'':'cr'}});txt(g,X(i),500,n,{fs:16,at:{class:'mu'}})});
+  const J=cls(el(s,'g'),'on1');txt(J,880,30,'J48 · poda',{fs:22,at:{'font-weight':700}});
+  const Cs=['0,50','0,25','0,10','0,05'],Ms=[2,5,10,20],A=[[62.5,62.3,62.6,62.3],[62.7,62.6,62.6,62.0],[63.1,63.2,63.3,62.9],[63.0,63.3,62.9,62.1]],Nd=[[1464,1169,741,561],[810,566,325,251],[458,291,183,160],[242,170,153,103]];
+  const gx=700,gy=110,c=104;txt(J,gx+2*c,70,'C  (post-poda) →',{fs:17,at:{class:'mu'}});txt(J,gx-62,gy+2*c,'M ↓',{fs:17,ta:'end',at:{class:'mu'}});
+  Cs.forEach((t,j)=>txt(J,gx+j*c+c/2,gy-6,t,{fs:18,at:{'font-weight':600}}));Ms.forEach((t,i)=>txt(J,gx-14,gy+i*c+c/2+6,t,{fs:18,ta:'end',at:{'font-weight':600}}));
+  Nd.forEach((row,i)=>row.forEach((nn,j)=>{const cx=gx+j*c+c/2,cy=gy+i*c+c/2-8,rr=Math.sqrt(nn/1464)*38,b=el(J,'circle',{cx,cy,r:rr,fill:'var(--pr)','fill-opacity':.25+(A[i][j]-62)/1.3*.6,class:'bub'});b.style.setProperty('--d',((i+j)*.08)+'s');
+    txt(J,cx,gy+i*c+c-10,f(A[i][j])+' %',{fs:15,at:{class:'mu'}});if(i==2&&j==2)el(J,'circle',{cx,cy,r:rr+7,fill:'none',stroke:'var(--cr)','stroke-width':4})}));
+  txt(J,gx+2*c,gy+4*c+36,'C = 0,10 · M = 10 → 183 nodos (1169 por defecto)',{fs:20,at:{'font-weight':700,class:'cr'}});
+};
+
+B['a-res']=sec=>{const s=sec.querySelector('svg');
+  const up=dotplot(s,{id:'ar',w:760,names:['J48','JRip','RandomForest','Naive Bayes','REPTree','Multilayer P.','Bagging','AdaBoost.M1'],col:['var(--gr)','var(--pr)','var(--oc)'],leg:['línea base','parámetros','+ SC'],
+    m:[{t:'acierto %',dom:[55,72],ticks:[56,60,64,68,72],d:0,ml:'media',md:1,mean:[64.1,64.4,63.4],s:[[62.3,60.1,69.0,64.6,58.5,67.2,63.3,68.0],[63.3,60.1,70.5,64.6,58.5,67.2,63.3,68.0],[60.5,56.0,68.4,64.1,61.0,65.9,65.0,66.1]]}],sched:n=>({mi:0,v:Math.min(n,2)+1})});
+  const g=cls(el(s,'g'),'on3');txt(g,1000,60,'tamaño del modelo',{fs:22,at:{'font-weight':700}});
+  const st=document.createElement('style');st.textContent='#a-res .sz{transition:width 1.4s cubic-bezier(.3,.7,.2,1) .3s}';sec.appendChild(st);
+  [['J48 (nodos)',1169,183],['REPTree (nodos)',469,339],['JRip (reglas)',34,23]].forEach(([n,a,b],i)=>{const y=130+i*140;txt(g,830,y,n,{fs:20,ta:'start',at:{'font-weight':600}});
+    el(g,'rect',{x:830,y:y+16,width:a/1169*330+4,height:40,fill:'var(--ln)'});const r=el(g,'rect',{x:830,y:y+16,width:a/1169*330+4,height:40,fill:'var(--pr)',class:'sz'});r.dataset.a=a/1169*330+4;r.dataset.b=b/1169*330+4;
+    cnt(g,830,y+92,[a,a,a,b],{fs:30,ta:'start',d:0,at:{'font-weight':700}})});
+  return n=>{up(n);s.querySelectorAll('.sz').forEach(r=>r.setAttribute('width',n>=3?r.dataset.b:r.dataset.a))}};
+
+B['end']=sec=>{const box=sec.querySelector('.cards');
+  [['glass','Glass','+22 · +29,4','ajustar NB y AdaBoost, no recortar un dataset pequeño'],['cell','Wdbc','30 → 13','atributos sin perder acierto; SMOTE: 138 → 121 falsos negativos'],['house','Ames','1169 → 183','nodos en J48 con poda; RandomForest con m = 4: 70,5 %']].forEach(([ic,n,big,p],i)=>{
+    const d=document.createElement('div');d.className='card in';d.style.setProperty('--d',(.2+i*.3)+'s');d.appendChild(iconSvg(ic));d.insertAdjacentHTML('beforeend',`<h3>${n}</h3><div class="big">${big}</div><p>${p}</p>`);box.appendChild(d)})};
+
+/* ---------- motor de pasos ---------- */
+const S=[...document.querySelectorAll('.reveal .slides>section')],U={};
+S.forEach(sec=>{const h=sec.dataset.h;if(h){const[n,p]=h.split('|');const d=document.createElement('div');d.className='hd';d.innerHTML='<b>'+n+'</b>'+(+p<0?'':['línea base','diagnóstico','medidas y resultados'].map((t,i)=>`<span class="${i==p?'on':''}">${t}</span>`).join(''));sec.prepend(d)}
+  try{if(B[sec.id])U[sec.id]=B[sec.id](sec)}catch(e){console.error(sec.id,e)}});
+const drawStyle=document.createElement('style');drawStyle.textContent='.draw{transition:stroke-dashoffset 1.4s ease 1s!important}.st1 .draw{stroke-dashoffset:0}';document.head.appendChild(drawStyle);
+function counters(sec,n,enter){sec.querySelectorAll('.cnt').forEach(t=>{const v=t.dataset.v.split('|').map(Number),d=+t.dataset.d,to=v[Math.min(n,v.length-1)];if(enter||t._v==null)t._v=v[0];const from=t._v;t._v=to;
+  if(R||from==to){t.textContent=f(to,d);return}const t0=performance.now();cancelAnimationFrame(t._r);const go=tt=>{const p=Math.min(1,(tt-t0)/900),e=1-(1-p)**3;t.textContent=f(from+(to-from)*e,d);if(p<1)t._r=requestAnimationFrame(go)};t._r=requestAnimationFrame(go)})}
+let last=null,remotePush=()=>{};
+function sync(){const cur=window.Reveal&&Reveal.getCurrentSlide?Reveal.getCurrentSlide():S[0];
+  S.forEach(sec=>{const n=sec.querySelectorAll('.fragment.visible').length;for(let i=1;i<6;i++)sec.classList.toggle('st'+i,n>=i);
+    if(sec===cur&&(last!==cur||sec._n!==n)){const enter=last!==cur;sec._n=n;try{U[sec.id]&&U[sec.id](n,enter)}catch(e){console.error(e)}counters(sec,n,enter)}});
+  last=cur;remotePush()}
+window.__sync=sync;
+/* ---------- mando a distancia (Vercel + Upstash Redis en /api/remote) ---------- */
+const $id=id=>document.getElementById(id),API='/api/remote';
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function newRoom(){const a='abcdefghjkmnpqrstuvwxyz23456789',r=new Uint8Array(8);crypto.getRandomValues(r);return[...r].map(x=>a[x%a.length]).join('')}
+async function call(method,params){const r=await fetch(method==='GET'?API+'?'+new URLSearchParams(params):API,method==='GET'?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error '+r.status);return j}
+function toast(msg){const t=$id('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},2400)}
+function loadScript(src){return new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=ko;document.head.appendChild(e)})}
+const frags=sec=>sec.querySelectorAll('.fragment').length;
+
+function PresenterRemote(){
+  let room=store.get('mando-sala')||newRoom(),after=-1,on=false,paired=false,lastCmd=0,sendT=null,lastSent='';store.set('mando-sala',room);
+  const phoneUrl=()=>`${location.origin}${location.pathname}?mando=${room}`;
+  const status=(txt,c)=>{const e=$id('qr-status');e.textContent=txt;e.className='qr-st'+(c?' '+c:'')};
+  const delay=()=>document.hidden?2000:!paired?1000:(Date.now()-lastCmd<20*60e3?200:2500);
+  function run(cmd){lastCmd=Date.now();
+    if(cmd==='hello'){if(!paired)toast('Mando conectado');paired=true;status('Móvil conectado ✓','ok');setTimeout(closePanel,900);push(true)}
+    else if(cmd==='next')Reveal.next();else if(cmd==='prev')Reveal.prev()}
+  async function poll(){if(!on)return;
+    try{const j=await call('GET',{room,after});const first=after<0;after=j.next;if(!first)j.cmds.forEach(run)}catch(e){status('Sin conexión con el servidor: '+e.message,'err')}
+    setTimeout(poll,delay())}
+  function state(){const c=Reveal.getCurrentSlide();return{i:S.indexOf(c),s:c?c.querySelectorAll('.fragment.visible').length:0}}
+  function push(force){if(!on)return;clearTimeout(sendT);sendT=setTimeout(()=>{const st=state(),k=JSON.stringify(st);if(!force&&k===lastSent)return;lastSent=k;call('POST',{room,state:st}).catch(()=>{})},120)}
+  function start(){if(on)return;on=true;store.set('mando-activo','1');poll();push(true)}
+  async function drawQR(){$id('qr-room').textContent=room.toUpperCase();$id('qr-url').textContent=phoneUrl();const box=$id('qr-box');box.textContent='';
+    try{if(!window.QRCode)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
+      let made=false;for(const lvl of['M','L','Q','H']){try{box.textContent='';new QRCode(box,{text:phoneUrl(),width:220,height:220,colorDark:'#10131a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel[lvl]});made=true;break}catch(e){}}
+      if(!made)throw new Error('qr')}catch(e){box.textContent='No se pudo cargar el QR: abre en el móvil la dirección de abajo'}}
+  function openPanel(){$id('qr').hidden=false;if(!paired)status('Esperando al móvil…');drawQR();start();$id('qr-close').focus()}
+  function closePanel(){$id('qr').hidden=true}
+  $id('nav-qr').addEventListener('click',openPanel);$id('qr-close').addEventListener('click',closePanel);
+  $id('qr').addEventListener('click',e=>{if(e.target===$id('qr'))closePanel()});
+  $id('qr-new').addEventListener('click',()=>{room=newRoom();store.set('mando-sala',room);after=-1;paired=false;lastSent='';status('Esperando al móvil…');drawQR();push(true)});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$id('qr').hidden){e.stopImmediatePropagation();e.preventDefault();closePanel()}},true);
+  remotePush=()=>push(false);
+  call('GET',{ping:1}).then(j=>{document.documentElement.classList.add('has-remote');
+    if(!j.configured)status('Falta conectar Upstash Redis al proyecto en Vercel','err');else if(store.get('mando-activo')==='1')start()}).catch(()=>{});
+  const fsCheck=()=>document.documentElement.classList.toggle('is-fs',!!document.fullscreenElement||(Math.abs(innerHeight-screen.height)<3&&Math.abs(innerWidth-screen.width)<3));
+  document.addEventListener('fullscreenchange',fsCheck);addEventListener('resize',fsCheck);fsCheck();
+}
+
+function PhoneRemote(room){
+  document.documentElement.classList.add('is-mando');$id('mando').hidden=false;$id('m-room').textContent=room.toUpperCase();
+  const PH=['línea base','diagnóstico','medidas y resultados'];
+  const info=S.map(sec=>{const h=sec.dataset.h;let title='Portada',eb='';if(h){const[n,p]=h.split('|');title=n;eb=+p<0?'':PH[+p]}
+    const notes=(sec.querySelector('aside.notes')||{}).textContent||'';
+    return{steps:frags(sec),title,eyebrow:eb,parts:notes.trim().split(/\s*clic:\s*/i).map(t=>t.replace(/\s+/g,' ').trim())}});
+  let st={i:0,s:0},lockUntil=0,wake=null,shown='';
+  function setOk(ok,msg){$id('m-dot').className='m-dot '+(ok?'ok':'err');$id('m-status').textContent=ok?'Conectado':'Sin conexión'+(msg?' · '+msg:'')}
+  function render(){const cur=info[st.i];if(!cur)return;
+    $id('m-count').textContent=`${st.i+1}/${info.length}`+(cur.eyebrow?' · '+cur.eyebrow:'');$id('m-title').textContent=cur.title;
+    const steps=$id('m-steps');steps.textContent='';for(let k=0;k<cur.steps;k++){const d=document.createElement('i');if(k<st.s)d.className='on';steps.appendChild(d)}
+    const key=st.i+':'+st.s;if(key===shown)return;shown=key;
+    const box=$id('m-notes');box.textContent='';const cp=Math.min(st.s,cur.parts.length-1);
+    cur.parts.forEach((t,k)=>{const p=document.createElement('p');p.textContent=t||'—';if(k===cp)p.className='cur';box.appendChild(p)});
+    const c=box.querySelector('.cur');if(c)box.scrollTop=Math.max(0,c.offsetTop-box.offsetTop-12)}
+  function predict(cmd){const cur=info[st.i];
+    if(cmd==='next'){if(st.s<cur.steps)st.s++;else if(st.i<info.length-1)st={i:st.i+1,s:0}}
+    else{if(st.s>0)st.s--;else if(st.i>0)st={i:st.i-1,s:info[st.i-1].steps}}}
+  async function keepAwake(){try{if(!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
+  async function send(cmd){keepAwake();if(navigator.vibrate)navigator.vibrate(12);lockUntil=Date.now()+1600;predict(cmd);render();
+    try{await call('POST',{room,cmd});setOk(true)}catch(e){setOk(false,e.message)}}
+  async function pollState(){if(!document.hidden){try{const j=await call('GET',{room,state:1});setOk(true);
+      if(j.state&&Date.now()>lockUntil&&info[j.state.i]){st={i:j.state.i,s:j.state.s};render()}}catch(e){setOk(false,e.message)}}
+    setTimeout(pollState,800)}
+  $id('m-next').addEventListener('click',()=>send('next'));$id('m-prev').addEventListener('click',()=>send('prev'));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});
+  render();call('POST',{room,cmd:'hello'}).then(()=>setOk(true)).catch(e=>setOk(false,e.message));pollState();
+}
+
+const MANDO=(new URLSearchParams(location.search).get('mando')||'').toLowerCase();
+if(/^[a-z0-9]{6,16}$/.test(MANDO))PhoneRemote(MANDO);
+else if(window.Reveal){
+  Reveal.initialize({width:1280,height:720,margin:.03,center:false,hash:false,controls:true,progress:true,transition:'fade',backgroundTransition:'none',plugins:window.RevealNotes?[RevealNotes]:[]});
+  ['ready','slidechanged','fragmentshown','fragmenthidden'].forEach(e=>Reveal.on(e,sync));
+  PresenterRemote();
+}
+}
+</script>
+</body>
+</html>

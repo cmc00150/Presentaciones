@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Presentaciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=JetBrains+Mono:wght@300;400;500&family=Literata:opsz,wght@7..72,400;7..72,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#111;--card:#191919;--line:#2b2b2b;--ink:#f1f1f1;--mu:#9a9a9a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:56px 24px 72px}
+h1{margin:0;font-size:44px;line-height:1.05;font-weight:600;letter-spacing:-.02em}
+.sub{margin:12px 0 40px;color:var(--mu);font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:24px}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .2s,border-color .2s}
+.card:hover{transform:translateY(-3px);border-color:#555}
+.card:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.cov{position:relative;aspect-ratio:16/9;overflow:hidden}
+.meta{padding:16px 18px 18px;display:flex;flex-direction:column;gap:4px;flex:1}
+.meta b{font-size:19px;font-weight:600}
+.meta span{color:var(--mu);font-size:14px}
+.meta code{margin-top:auto;padding-top:12px;font:13px "JetBrains Mono",monospace;color:#cfcfcf}
+/* portada: minería predictiva (lámina científica) */
+.c-min{background:#fff;color:#10131a;font-family:Literata,Georgia,serif}
+.c-min .t{position:absolute;left:7%;top:20%;font-size:clamp(20px,3.2vw,30px);font-weight:700;line-height:1.05}
+.c-min .s{position:absolute;left:7%;top:58%;font-size:13px;color:#737a86}
+.c-min i{position:absolute;border-radius:50%;background:#0b4f8a;opacity:.25}
+/* portada: pre-procesamiento (verde grafito) */
+.c-pre{background:#0d1914;color:#edf3ef;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.c-pre .t{position:absolute;left:7%;top:20%;font-size:clamp(22px,3.4vw,34px);font-weight:700;line-height:1}
+.c-pre .r{position:absolute;left:7%;top:52%;font:600 clamp(18px,2.6vw,26px) "JetBrains Mono",monospace;color:#55d491}
+.c-pre i{position:absolute;width:9px;height:9px;border-radius:50%}
+/* portada: simulación de desalojo (terminal) */
+.c-sim{background:#000;color:#ececec;font-family:"JetBrains Mono",monospace}
+.c-sim .t{position:absolute;left:7%;bottom:16%;font-size:clamp(16px,2.3vw,22px);font-weight:400;line-height:1.15;width:52%}
+.c-sim svg{position:absolute;right:4%;top:10%;width:50%;height:80%}
+footer{margin-top:48px;color:var(--mu);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Presentaciones</h1>
+  <p class="sub">Elige una para abrirla. Cada una tiene su propio enlace y su mando desde el móvil.</p>
+  <div class="grid" id="grid"></div>
+  <footer>César Moreno Cabello · Universidad de Jaén</footer>
+</main>
+<script>
+{
+const P = [
+  { path: '/simulacion-desalojo', title: 'Simulación de desalojo de edificios', subject: 'Diseño de modelos de simulación · Práctica', cls: 'c-sim',
+    cover: `<div class="t">Simulación de desalojo de edificios</div>` + building() },
+  { path: '/mineria-predictiva', title: 'Minería de datos predictiva', subject: 'Minería de datos · Práctica 2', cls: 'c-min',
+    cover: `<div class="t">Minería de datos<br>predictiva</div><div class="s">ocho clasificadores en Weka</div>` +
+      [[80, 34, 62], [88, 68, 42], [70, 76, 28], [93, 18, 22]].map(([x, y, d]) => `<i style="left:${x}%;top:${y}%;width:${d}px;height:${d}px;transform:translate(-50%,-50%)"></i>`).join('') },
+  { path: '/pre-procesamiento', title: '¿Sobran variables?', subject: 'Minería de datos · Práctica 1 · selección de atributos', cls: 'c-pre',
+    cover: `<div class="t">¿Sobran<br>variables?</div><div class="r">80 → 8</div>` + dots() },
+];
+function building() {
+  // edificio de 5 plantas en isométrica, con las personas en amarillo
+  const iso = (x, y, z) => [150 + (x - y) * 4.2, 120 + (x + y) * 2.1 - z * 6];
+  let s = '<svg viewBox="0 0 300 240" aria-hidden="true">';
+  for (let f = 0; f < 5; f++) {
+    const z = f * 3.5, p = [[4, 0], [28, 0], [28, 14], [4, 14]].map(([x, y]) => iso(x - 16, y - 7, z).join(',')).join(' ');
+    s += `<polygon points="${p}" fill="#111" fill-opacity=".9" stroke="#bbb" stroke-width=".8"/>`;
+    for (let k = 0; k < 7; k++) { const [x, y] = iso(6 + ((k * 7 + f * 3) % 21) - 16, 2 + ((k * 5 + f) % 11) - 7, z); s += `<rect x="${x - 2}" y="${y - 2}" width="4" height="4" fill="${k % 3 ? '#ffcc1a' : '#9c7a12'}"/>`; }
+  }
+  return s + '</svg>';
+}
+function dots() {
+  const c = ['#62a9ec', '#f2a54d', '#ae90f7', '#a6b3ad', '#55d491'];
+  return Array.from({ length: 40 }, (_, i) => `<i style="left:${55 + (i * 37) % 40}%;top:${12 + (i * 53) % 76}%;background:${c[i % 5]};opacity:${i % 5 === 3 ? .35 : .9}"></i>`).join('');
+}
+const esc = s => s.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+document.getElementById('grid').innerHTML = P.map(p => `<a class="card" href="${p.path}"><div class="cov ${p.cls}" aria-hidden="true">${p.cover}</div><div class="meta"><b>${esc(p.title)}</b><span>${esc(p.subject)}</span><code>${location.host || 'presentacion.vercel.app'}${p.path}</code></div></a>`).join('');
+}
+</script>
+</body>
+</html>

@@ -38,6 +38,11 @@ h1{margin:0;font-size:44px;line-height:1.05;font-weight:600;letter-spacing:-.02e
 .c-sim{background:#000;color:#ececec;font-family:"JetBrains Mono",monospace}
 .c-sim .t{position:absolute;left:7%;bottom:16%;font-size:clamp(16px,2.3vw,22px);font-weight:400;line-height:1.15;width:52%}
 .c-sim svg{position:absolute;right:4%;top:10%;width:50%;height:80%}
+/* portada: yacimientos de Castilla y León (magma) */
+.c-yac{background:#120a1c;color:#f6eee5;font-family:Literata,Georgia,serif}
+.c-yac .t{position:absolute;z-index:1;left:7%;top:24%;font-size:clamp(18px,2.4vw,24px);font-weight:700;line-height:1.12;text-shadow:0 2px 12px #120a1c}
+.c-yac .t em{font-style:normal;color:#fb8761}
+.c-yac img{position:absolute;right:3%;top:14%;width:44%;filter:drop-shadow(0 0 18px rgba(193,59,117,.45))}
 footer{margin-top:48px;color:var(--mu);font-size:13px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -52,6 +57,8 @@ footer{margin-top:48px;color:var(--mu);font-size:13px}
 <script>
 {
 const P = [
+  { path: '/yacimientos-cyl', title: 'Estudio de los yacimientos de Castilla y León', subject: 'Sistemas de Información Espacial · Proyecto final', cls: 'c-yac',
+    cover: `<div class="t">Yacimientos de<br><em>Castilla y León</em></div><img src="/assets/yacimientos-cyl/idon_romano.webp" alt="">` },
   { path: '/simulacion-desalojo', title: 'Simulación de desalojo de edificios', subject: 'Diseño de modelos de simulación · Práctica', cls: 'c-sim',
     cover: `<div class="t">Simulación de desalojo de edificios</div>` + building() },
   { path: '/mineria-predictiva', title: 'Minería de datos predictiva', subject: 'Minería de datos · Práctica 2', cls: 'c-min',

@@ -83,7 +83,7 @@ html,body{background:var(--bg)}
 <section id="c-cv" data-h="Herramientas comunes|-1">
   <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
   <i class="fragment custom f"></i>
-  <aside class="notes">Validación cruzada de 10 particiones, estratificada y semilla 1 (por defecto en Weka). Métricas: acierto, F-measure ponderada, tamaño del modelo y tiempo. Correlación de Pearson calculada con un script de Python. Clic: todo preprocesado (ENN, selección de atributos, SMOTE) se aplica solo al entrenamiento de cada fold; el test nunca se toca. Si no, los resultados salen inflados (en Glass, entre 3 y 11 puntos).</aside>
+  <aside class="notes">Validación cruzada de 10 particiones, estratificada y semilla 1 (por defecto en Weka). Métricas: acierto, F-measure ponderada, tamaño del modelo y tiempo. Correlación de Pearson calculada con un script de Python. Clic: todo preprocesado (ENN, selección de atributos, SMOTE) se aplica solo al entrenamiento de cada fold; el test nunca se toca. Si no, el acierto sale inflado: en Glass, con el ENN aplicado antes de dividir, salía entre un 3 y un 11 % más alto según el algoritmo.</aside>
 </section>
 
 <!-- ============ GLASS ============ -->
@@ -130,27 +130,45 @@ html,body{background:var(--bg)}
 
 <section id="g-enn" data-h="Glass|2">
   <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
-  <i class="fragment custom f"></i><i class="fragment custom f"></i><i class="fragment custom f"></i>
-  <aside class="notes">Medida 1, ENN para limpiar la «costura» entre clases 1 y 2. Weka no tiene ENN: RemoveMisclassified con IB3. Se aplica a todo, se guardan solo las clases 1 y 2 limpias y se juntan con las 3–6 originales. Clic: instancias marcadas. Clic: clase 1 de 70 a 59, clase 2 de 76 a 51. Se hace dentro de cada fold con un script. Clic: probé balancear (mediana 23, media 30, sin submuestreo, con y sin SMOTE): lo mejor es no tocar (78,5). Selección de atributos con CFS: tampoco ayuda, se pierde información.</aside>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Medida 1, ENN para limpiar la «costura» entre las clases 1 y 2. Weka no tiene ENN: RemoveMisclassified con IB3. Se aplica a todo, se guardan solo las clases 1 y 2 limpias y se juntan con las 3–6 originales. Clic: instancias marcadas. Clic: clase 1 de 70 a 59, clase 2 de 76 a 51. Se hace dentro de cada fold con un script, para no tocar el test.</aside>
+</section>
+
+<section id="g-bal" data-h="Glass|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i><i class="fragment custom f"></i>
+  <aside class="notes">Medida 2, sobre el dataset ya limpio con ENN: igualar las clases a un tamaño N. Las que pasan de N se recortan (submuestreo) y las que no llegan se rellenan con SMOTE. Pruebo tres N: la mediana (23), la media (30) y el máximo (59, sin recortar), cada una con y sin SMOTE, con RandomForest. Clic: resultados: cuanto más se recorta, peor; y SMOTE solo ayuda con N = 23. Lo mejor es N = 59 sin SMOTE, 78,5 %, que es dejar las clases como estaban. Clic: y aun así queda por debajo de la línea base sin preprocesar, 79,4 %.</aside>
+</section>
+
+<section id="g-sc" data-h="Glass|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i>
+  <aside class="notes">Medida 3, selección de atributos con CFS y BestFirst (valores por defecto). La pruebo sola, antes del ENN y después del ENN, con RandomForest y con J48, siempre dentro de cada fold. Clic: la línea discontinua es el dato sin preprocesar. En RandomForest ninguna combinación lo supera (la mejor, solo SC, 79,0 frente a 79,4). En J48 suben solo SC y solo ENN (69,2 frente a 66,8); combinar las dos no aporta nada.</aside>
+</section>
+
+<section id="g-slope" data-h="Glass|2">
+  <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
+  <i class="fragment custom f"></i>
+  <aside class="notes">Resultado del ENN en los ocho algoritmos (sin balanceo ni selección de atributos). El acierto solo sube en J48 (de 66,8 a 69,2 %); en el resto baja un poco, y JRip cae de 69,6 a 61,2 %. AdaBoost no cambia. Clic: lo que sí mejora es el recall de la clase 3, la que se diluía entre la 1 y la 2: sube en 6 de los 8.</aside>
 </section>
 
 <section id="g-par" data-h="Glass|2">
   <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
   <i class="fragment custom f"></i><i class="fragment custom f"></i>
-  <aside class="notes">Antes de los resultados finales, ajusto parámetros sin preprocesar. Naive Bayes por defecto estima P(x | clase) con una normal por clase, pero V6–V9 son casi todo ceros y la campana no se parece a los datos. Clic: con discretización supervisada (MDLP) corta el atributo en intervalos y P(intervalo | clase) es la frecuencia de instancias de esa clase en el intervalo: 48,6 → 70,6. Clic: AdaBoost con J48 de base en vez de un stump: ya puede repartir pesos entre seis clases: 44,9 → 74,3.</aside>
+  <aside class="notes">Medida 4, ajustar parámetros, sin preprocesar los datos. Naive Bayes por defecto estima P(x | clase) con una normal por clase, pero V6–V9 son casi todo ceros y la campana no se parece a los datos. Clic: con discretización supervisada (MDLP) corta el atributo en intervalos y P(intervalo | clase) es la frecuencia de instancias de esa clase en el intervalo: de 48,6 a 70,6 %. Clic: AdaBoost con J48 de base en vez de un stump: ya puede repartir pesos entre seis clases: de 44,9 a 74,3 %.</aside>
 </section>
 
-<section id="g-slope" data-h="Glass|2">
+<section id="g-fin" data-h="Glass|2">
   <div class="fig"><svg viewBox="0 0 1180 588"></svg></div>
   <i class="fragment custom f"></i><i class="fragment custom f"></i>
-  <aside class="notes">Configuración final: ENN en las clases 1 y 2 para todos, salvo Naive Bayes y AdaBoost, que se quedan con sus parámetros ajustados (línea discontinua): 70,6 y 74,3. Con el ENN el acierto solo sube en J48 (+2,3); el resto baja entre 1 y 3 puntos, JRip −8,4. Clic: el recall de la clase 3, la que se diluía, sube en 5 de los 6 con ENN (NB y AdaBoost no se muestran porque su configuración final no lleva ENN). Clic: conclusión, ENN sirve para ruido (instancias mal etiquetadas) y el solapamiento es real. En un dataset pequeño mejor conservar todo y ajustar los algoritmos.</aside>
+  <aside class="notes">Resumen de las cuatro medidas comparando con RandomForest sin preprocesar (79,4 %). ENN: 78,5 %. Submuestreo y SMOTE: como mucho 74,3 %. Selección de atributos: 79,0 %. Parámetros: Naive Bayes y AdaBoost pasan de 48,6 y 44,9 % a 70,6 y 74,3 %. Clic: por eso no uso ni ENN, ni balanceo, ni selección de atributos: los resultados son mejores sin ellos. Me quedo con los datos completos y los parámetros ajustados. Clic: el error de partida: el ENN sirve para ruido (instancias mal etiquetadas) y el solapamiento entre las clases 1 y 2 es real. En un dataset tan pequeño, mejor conservar todos los datos y ajustar los algoritmos.</aside>
 </section>
 
 <!-- ============ WDBC ============ -->
 <section id="w-base" data-h="Wdbc|0">
   <div class="fig"><div class="bars zoom"></div><svg viewBox="0 0 1180 588" style="pointer-events:none"></svg></div>
   <i class="fragment custom f"></i>
-  <aside class="notes">ZeroR 62,7 % (siempre benigno, 357 de 569). Todos lo superan en más de 29 puntos. Clic: zoom de 90 a 100: los mejores son el perceptrón 96,7 y RandomForest 96,5; entre el mejor y el peor hay unos 4 puntos, unos 25 ejemplos. Poco margen.</aside>
+  <aside class="notes">ZeroR 62,7 % (siempre benigno, 357 de 569). Todos lo superan con holgura: el peor ya está en el 92,3 %. Clic: zoom de 90 a 100: los mejores son el perceptrón 96,7 % y RandomForest 96,5 %; el peor, 92,3 %. Entre uno y otro hay unos 25 ejemplos de 569. Poco margen.</aside>
 </section>
 
 <section id="w-red" data-h="Wdbc|1">
@@ -453,13 +471,46 @@ B['g-enn']=sec=>{const s=sec.querySelector('svg');const r=rnd(19);
   P.forEach((p,i)=>el(s,'circle',{cx:p[0],cy:p[1],r:7,fill:C[p[2]],stroke:'#fff','stroke-width':1,class:'pt'+(rm.has(i)?' rm':'')}));
   [[0,90],[1,200]].forEach(([c,y])=>{el(s,'circle',{cx:770,cy:y-12,r:12,fill:C[c]});txt(s,800,y-4,'clase '+(c+1),{fs:22,ta:'start',at:{'font-weight':600}});cnt(s,1110,y+4,c?[76,76,51]:[70,70,59],{fs:56,ta:'end',d:0,at:{'font-weight':700}})});
   const pf=cls(el(s,'g'),'on1');txt(pf,770,280,'RemoveMisclassified (IB3) · dentro de cada fold',{fs:17,ta:'start',at:{class:'mu'}});
-  const X=cls(el(s,'g'),'on3');
-  [['Submuestreo · SMOTE',0],['Selección de atributos',1]].forEach(([t,k])=>{const y=340+k*120;
-    el(X,'rect',{x:760,y,width:400,height:96,rx:8,fill:'#fff',stroke:'var(--ln)','stroke-width':2});
-    if(k==0){el(X,'path',{d:`M790 ${y+70}H850M820 ${y+70}V${y+26}M796 ${y+34}H844`,stroke:'var(--pr)','stroke-width':3,fill:'none'});el(X,'circle',{cx:798,cy:y+52,r:9,fill:'var(--pr)'});el(X,'circle',{cx:842,cy:y+46,r:6,fill:'var(--pr)'})}
-    else[0,1,2,3,4].forEach(j=>el(X,'rect',{x:788+j*13,y:y+26,width:8,height:46,fill:j%2?'var(--gr)':'var(--pr)'}));
-    txt(X,880,y+56,t,{fs:21,ta:'start',at:{'font-weight':600}});
-    el(X,'path',{d:`M760 ${y}L1160 ${y+96}`,stroke:'var(--cr)','stroke-width':4})});
+};
+
+/* ---------- Glass: submuestreo y SMOTE ---------- */
+B['g-bal']=sec=>{const s=sec.querySelector('svg');
+  const st=document.createElement('style');st.textContent='#g-bal .gb{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .9s cubic-bezier(.3,.7,.2,1) var(--d)}#g-bal.st1 .gb{transform:scaleY(1)}';sec.appendChild(st);
+  /* izquierda: clases tras ENN y el corte en N */
+  const n=[59,51,17,13,9,29],N=30,b0=470,k=5.6,H=v=>v*k;
+  txt(s,20,40,'Igualar cada clase a N instancias',{fs:24,ta:'start',at:{'font-weight':700}});
+  n.forEach((v,c)=>{const x=40+c*78;el(s,'rect',{x,y:b0-H(v),width:56,height:H(v),fill:C[c],opacity:v>N?.25:1});
+    if(v>N)el(s,'rect',{x,y:b0-H(N),width:56,height:H(N),fill:C[c]});
+    else el(s,'rect',{x:x+1.5,y:b0-H(N),width:53,height:H(N-v),fill:'none',stroke:'var(--oc)','stroke-width':3,'stroke-dasharray':'6 5'});
+    txt(s,x+28,b0+26,c+1,{fs:18,at:{'font-weight':600,fill:C[c]}});txt(s,x+28,b0-H(Math.max(v,N))-10,v,{fs:16,at:{class:'mu'}})});
+  el(s,'path',{d:`M28 ${b0-H(N)}H520`,stroke:'var(--ink)','stroke-width':2.5,'stroke-dasharray':'9 6'});txt(s,528,b0-H(N)+7,'N',{fs:22,ta:'start',at:{'font-weight':700}});
+  txt(s,20,b0+62,'clase',{fs:16,ta:'start',at:{class:'mu'}});
+  el(s,'rect',{x:40,y:540,width:20,height:20,fill:'var(--c1)',opacity:.25});txt(s,68,556,'submuestreo',{fs:18,ta:'start'});
+  el(s,'rect',{x:220,y:540,width:20,height:20,fill:'none',stroke:'var(--oc)','stroke-width':3,'stroke-dasharray':'5 4'});txt(s,248,556,'SMOTE',{fs:18,ta:'start'});
+  /* derecha: acierto de RandomForest */
+  const Y=v=>b0-(v-64)/(82-64)*380,G=[['N = 23','mediana',70.1,71.5],['N = 30','media',74.3,72.4],['N = 59','sin submuestreo',78.5,74.3]];
+  txt(s,640,40,'RandomForest · acierto %',{fs:24,ta:'start',at:{'font-weight':700}});
+  [66,70,74,78,82].forEach(v=>{el(s,'path',{d:`M650 ${Y(v)}H1160`,stroke:'var(--ln)','stroke-width':1.5});txt(s,640,Y(v)+6,v,{fs:16,ta:'end',at:{class:'mu'}})});
+  el(s,'path',{d:`M650 ${b0}H1160`,stroke:'var(--ink)','stroke-width':2});
+  [['sin SMOTE','var(--pr)'],['con SMOTE','var(--oc)']].forEach(([t,c],i)=>{el(s,'rect',{x:860+i*150,y:58,width:18,height:18,fill:c});txt(s,886+i*150,73,t,{fs:17,ta:'start'})});
+  G.forEach(([t,sub,a,b],i)=>{const cx=740+i*170;txt(s,cx,b0+30,t,{fs:20,at:{'font-weight':600}});txt(s,cx,b0+54,sub,{fs:16,at:{class:'mu'}});
+    [a,b].forEach((v,j)=>{const x=cx-58+j*60,g=el(s,'g',{class:'on1'});g.style.setProperty('--d',(i*.15+j*.08)+'s');
+      const r=el(g,'rect',{x,y:Y(v),width:56,height:b0-Y(v),fill:j?'var(--oc)':'var(--pr)',class:'gb'});r.style.setProperty('--d',(i*.15+j*.08)+'s');
+      txt(g,x+28,Y(v)+26,f(v),{fs:18,at:{'font-weight':700,fill:'#fff'}})})});
+  const L=cls(el(s,'g'),'on2');el(L,'path',{d:`M650 ${Y(79.4)}H1160`,stroke:'var(--cr)','stroke-width':3,'stroke-dasharray':'10 7'});
+  txt(L,660,Y(79.4)-12,'línea base sin preprocesar  79,4',{fs:18,ta:'start',at:{'font-weight':700,class:'cr'}});
+};
+
+/* ---------- Glass: selección de atributos ---------- */
+B['g-sc']=sec=>{const s=sec.querySelector('svg');
+  const st=document.createElement('style');st.textContent='#g-sc .sb{fill:var(--pr);transition:fill .6s}#g-sc.st1 .sb.dn{fill:var(--cr)}#g-sc.st1 .sb.eq{fill:var(--gr)}#g-sc .sb.bs{fill:var(--gr)}#g-sc .gw{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);transition:transform 1s cubic-bezier(.2,.7,.2,1) var(--d)}#g-sc.present .gw{transform:scaleX(1)}';sec.appendChild(st);
+  txt(s,20,30,'Selección de atributos · CFS + BestFirst',{fs:24,ta:'start',at:{'font-weight':700}});
+  const R=['sin preprocesar','solo SC','solo ENN','SC antes de ENN','SC después de ENN'],V=[[79.4,79.0,78.5,74.8,75.2],[66.8,69.2,69.2,66.8,66.8]],P=[[300,'RandomForest'],[760,'J48']],w=360,X=(x0,v)=>x0+(v-60)/(82-60)*w,ry=i=>130+i*84;
+  R.forEach((t,i)=>txt(s,270,ry(i)+8,t,{fs:20,ta:'end',at:{'font-weight':i?400:600}}));
+  P.forEach(([x0,n],k)=>{txt(s,x0,92,n,{fs:20,ta:'start',at:{'font-weight':700,class:'mu'}});el(s,'path',{d:`M${x0} 106V${ry(4)+30}`,stroke:'var(--ink)','stroke-width':1.5});txt(s,x0,ry(4)+56,'60',{fs:15,at:{class:'mu'}});
+    V[k].forEach((v,i)=>{const b=V[k][0],c=i==0?'bs':v>b+.05?'up':v<b-.05?'dn':'eq';const r=el(s,'rect',{x:x0,y:ry(i)-16,width:X(x0,v)-x0,height:32,class:'sb gw '+c});r.style.setProperty('--d',(.1+i*.08)+'s');
+      txt(s,Math.max(X(x0,v),i?X(x0,V[k][0])+2:0)+10,ry(i)+7,f(v),{fs:19,ta:'start',at:{'font-weight':600}})});
+    const g=cls(el(s,'g'),'on1');el(g,'path',{d:`M${X(x0,V[k][0])} 106V${ry(4)+30}`,stroke:'var(--cr)','stroke-width':3,'stroke-dasharray':'8 6'})});
 };
 
 /* ---------- Glass: parámetros ---------- */
@@ -489,37 +540,51 @@ B['g-par']=sec=>{const s=sec.querySelector('svg');const r=rnd(31);
 
 /* ---------- Glass: resultados finales ---------- */
 B['g-slope']=sec=>{const s=sec.querySelector('svg');
-  const N=['J48','JRip','RandomForest','Naive Bayes','REPTree','Multilayer P.','Bagging','AdaBoost.M1'],ADJ=[3,7];
-  const M=[{a:[66.8,69.6,79.4,48.6,66.4,66.8,72.4,44.9],b:[69.2,61.2,78.5,70.6,63.6,65.9,71.0,74.3],dom:[40,84],d:1,hide:[]},{a:[35,12,35,24,18,6,18,0],b:[47,0,47,41,29,18,24,0],dom:[-2,52],d:0,hide:[3,7]}];
+  const N=['J48','JRip','RandomForest','Naive Bayes','REPTree','Multilayer P.','Bagging','AdaBoost.M1'];
+  const M=[{a:[66.8,69.6,79.4,48.6,66.4,66.8,72.4,44.9],b:[69.2,61.2,78.5,46.7,63.6,65.9,71.0,44.9],dom:[40,84],d:1},{a:[35,12,35,24,18,6,18,0],b:[47,0,47,41,29,18,24,0],dom:[-2,52],d:0}];
   const X1=360,X2=760,Y=(v,m)=>520-(v-M[m].dom[0])/(M[m].dom[1]-M[m].dom[0])*470;
-  const G=cls(el(s,'g'),'dim2');
+  const G=el(s,'g');
   el(G,'path',{d:`M${X1} 40V530M${X2} 40V530`,stroke:'var(--ln)','stroke-width':2});
-  txt(G,X1,570,'línea base',{fs:20,at:{class:'mu'}});txt(G,X2,570,'configuración final',{fs:20,at:{class:'mu'}});
+  txt(G,X1,570,'línea base',{fs:20,at:{class:'mu'}});txt(G,X2,570,'con ENN (clases 1-2)',{fs:20,at:{class:'mu'}});
   cls(txt(G,60,40,'acierto %',{fs:26,ta:'start',at:{'font-weight':700}}),'o0');cls(txt(G,60,40,'recall clase 3',{fs:26,ta:'start',at:{'font-weight':700,class:'cr'}}),'on1');
-  const lg=cls(el(G,'g'),'o0');el(lg,'path',{d:'M960 520H1010',stroke:'var(--pr)','stroke-width':4,'stroke-dasharray':'10 7'});txt(lg,1020,526,'parámetros ajustados',{fs:17,ta:'start',at:{class:'mu'}});
-  el(lg,'path',{d:'M960 552H1010',stroke:'var(--pr)','stroke-width':4});txt(lg,1020,558,'ENN clases 1-2',{fs:17,ta:'start',at:{class:'mu'}});
-  const L=N.map((_,i)=>{const g=el(G,'g');g.style.transition='opacity .5s';return{g,l:el(g,'line',{x1:X1,x2:X2,'stroke-width':4,'stroke-linecap':'round','stroke-dasharray':ADJ.includes(i)?'10 7':'none'}),c1:el(g,'circle',{cx:X1,r:7}),c2:el(g,'circle',{cx:X2,r:7}),t:el(g,'text',{x:X2+22,'font-size':19}),lv:el(g,'text',{x:X1-18,'font-size':17,'text-anchor':'end',class:'mu'})}});
+  const L=N.map(()=>{const g=el(G,'g');return{g,l:el(g,'line',{x1:X1,x2:X2,'stroke-width':4,'stroke-linecap':'round'}),c1:el(g,'circle',{cx:X1,r:7}),c2:el(g,'circle',{cx:X2,r:7}),t:el(g,'text',{x:X2+22,'font-size':19}),lv:el(g,'text',{x:X1-18,'font-size':17,'text-anchor':'end',class:'mu'})}});
   const big=txt(G,1100,300,'',{fs:64,at:{'font-weight':700}}),sm=txt(G,1100,340,'mejoran',{fs:20,at:{class:'mu'}});
-  const B2=cls(el(s,'g'),'on2');el(B2,'rect',{x:120,y:200,width:940,height:170,rx:6,fill:'#fbe9eb'});
-  const r=rnd(5);cloud(r,30,220,285,26,22).forEach(([x,y])=>el(B2,'circle',{cx:x,cy:y,r:5,fill:'var(--c1)'}));cloud(r,30,268,285,26,22).forEach(([x,y])=>el(B2,'circle',{cx:x,cy:y,r:5,fill:'var(--c2)'}));
-  txt(B2,350,280,'Solapamiento ≠ ruido',{fs:44,ta:'start',at:{'font-weight':700,class:'cr'}});
-  txt(B2,350,322,'dataset pequeño → ajustar los algoritmos, no recortar datos',{fs:22,ta:'start'});
-  return n=>{const m=Math.min(n,1),D=M[m],vis=N.map((_,i)=>!D.hide.includes(i));
+  return n=>{const m=Math.min(n,1),D=M[m];
     const dodge=(arr,gap)=>{arr.sort((a,b)=>a.y-b.y);for(let k=1;k<arr.length;k++)if(arr[k].y-arr[k-1].y<gap)arr[k].y=arr[k-1].y+gap;return arr};
-    const lab=dodge(N.map((_,i)=>({i,y:Y(D.b[i],m)})).filter(z=>vis[z.i]),24),ll=dodge(N.map((_,i)=>({i,y:Y(D.a[i],m)})).filter(z=>vis[z.i]),20);
-    let up=0,tot=0;L.forEach((o,i)=>{o.g.style.opacity=vis[i]?1:0;const a=D.a[i],b=D.b[i],c=b>a+.05?'var(--pr)':b<a-.05?'var(--cr)':'var(--gr)';
-      if(vis[i]){tot++;if(b>a+.05)up++}
+    const lab=dodge(N.map((_,i)=>({i,y:Y(D.b[i],m)})),24),ll=dodge(N.map((_,i)=>({i,y:Y(D.a[i],m)})),20);
+    let up=0;L.forEach((o,i)=>{const a=D.a[i],b=D.b[i],c=b>a+.05?'var(--pr)':b<a-.05?'var(--cr)':'var(--gr)';if(b>a+.05)up++;
       [o.l,o.c1,o.c2].forEach(e=>{e.style.transition='stroke .6s,fill .6s';e.style.stroke=c;e.style.fill=c});
       tw(o.l,{y1:Y(a,m),y2:Y(b,m)});tw(o.c1,{cy:Y(a,m)});tw(o.c2,{cy:Y(b,m)});
-      const z=lab.find(q=>q.i==i),w=ll.find(q=>q.i==i);if(z)tw(o.t,{y:z.y+7});if(w)tw(o.lv,{y:w.y+6});
+      const z=lab.find(q=>q.i==i),w=ll.find(q=>q.i==i);tw(o.t,{y:z.y+7});tw(o.lv,{y:w.y+6});
       o.t.textContent=N[i]+'  '+f(b,D.d)+(m?' %':'');o.t.style.fill=c;o.lv.textContent=f(a,D.d)});
-    big.textContent=up+' / '+tot;big.style.fill='var(--pr)';sm.textContent=up==1?'mejora':'mejoran'}};
+    big.textContent=up+' / '+N.length;big.style.fill=up>N.length/2?'var(--pr)':'var(--cr)';sm.textContent=up==1?'mejora':'mejoran'}};
+
+/* ---------- Glass: conclusión de las medidas ---------- */
+B['g-fin']=sec=>{const s=sec.querySelector('svg');
+  const st=document.createElement('style');st.textContent='#g-fin .rw{transition:opacity .6s}#g-fin.st1 .rw.no{opacity:.45}#g-fin .sk{stroke-dasharray:1100;stroke-dashoffset:1100;transition:stroke-dashoffset .8s ease var(--d)}#g-fin.st1 .sk{stroke-dashoffset:0}';sec.appendChild(st);
+  const ic=[g=>{[[-14,-8,'var(--c1)'],[-2,8,'var(--c1)'],[12,-10,'var(--c2)'],[16,10,'var(--c2)']].forEach(([x,y,c])=>el(g,'circle',{cx:x,cy:y,r:7,fill:c}));el(g,'path',{d:'M-8-8L4 4M4-8L-8 4',stroke:'var(--cr)','stroke-width':3,transform:'translate(-2 6)'})},
+    g=>{el(g,'path',{d:'M-24 22H24M0 22V-20M-22-12H22',stroke:'var(--pr)','stroke-width':3,fill:'none'});el(g,'circle',{cx:-18,cy:4,r:9,fill:'var(--pr)'});el(g,'circle',{cx:18,cy:-2,r:6,fill:'var(--pr)'})},
+    g=>[0,1,2,3,4].forEach(j=>el(g,'rect',{x:-26+j*11,y:-22,width:7,height:44,fill:j%2?'var(--gr)':'var(--pr)'})),
+    g=>[[-14,-6],[0,10],[14,-12]].forEach(([x,y])=>{el(g,'path',{d:`M${x}-24V24`,stroke:'var(--gr)','stroke-width':3});el(g,'circle',{cx:x,cy:y,r:7,fill:'var(--pr)'})})];
+  const R=[['ENN (clases 1-2)','78,5 %','RandomForest · sin preprocesar 79,4 %',1],['Submuestreo · SMOTE','74,3 %','RandomForest, el mejor N · sin preprocesar 79,4 %',1],['Selección de atributos','79,0 %','RandomForest · sin preprocesar 79,4 %',1],['Ajustar parámetros','70,6 · 74,3 %','Naive Bayes y AdaBoost · antes 48,6 y 44,9 %',0]];
+  R.forEach(([n,big,sub,no],i)=>{const y=14+i*112,g=el(s,'g',{class:'rw'+(no?' no':'')});
+    el(g,'rect',{x:40,y,width:1100,height:96,rx:8,fill:'#fff',stroke:'var(--ln)','stroke-width':2});
+    const ig=el(g,'g',{transform:`translate(100 ${y+48})`});ic[i](ig);
+    txt(g,160,y+57,n,{fs:26,ta:'start',at:{'font-weight':700}});
+    txt(g,1110,y+50,big,{fs:36,ta:'end',at:{'font-weight':700,class:no?'cr':'prf'}});txt(g,1110,y+78,sub,{fs:16,ta:'end',at:{class:'mu'}});
+    if(no){const k=el(s,'path',{d:`M40 ${y}L1140 ${y+96}`,stroke:'var(--cr)','stroke-width':4,class:'sk'});k.style.setProperty('--d',(i*.25)+'s')}
+    else{const c=cls(el(s,'g'),'on1');c.style.setProperty('--d','.8s');el(c,'circle',{cx:1170,cy:y+48,r:18,fill:'var(--pr)'});el(c,'path',{d:`M1161 ${y+48}L1168 ${y+56}L1180 ${y+40}`,stroke:'#fff','stroke-width':4,fill:'none'})}});
+  const B2=cls(el(s,'g'),'on2');el(B2,'rect',{x:40,y:474,width:1100,height:104,rx:6,fill:'#fbe9eb'});
+  const r=rnd(5);cloud(r,24,110,526,20,16).forEach(([x,y])=>el(B2,'circle',{cx:x,cy:y,r:4.5,fill:'var(--c1)'}));cloud(r,24,150,526,20,16).forEach(([x,y])=>el(B2,'circle',{cx:x,cy:y,r:4.5,fill:'var(--c2)'}));
+  txt(B2,220,520,'Solapamiento ≠ ruido',{fs:34,ta:'start',at:{'font-weight':700,class:'cr'}});
+  txt(B2,220,556,'dataset pequeño → conservar todos los datos y ajustar los algoritmos',{fs:21,ta:'start'});
+};
 
 /* ---------- Wdbc ---------- */
 B['w-base']=sec=>{bars(sec.querySelector('.bars'),[['Multilayer Perceptron',96.7],['RandomForest',96.5],['Bagging',95.1],['AdaBoost.M1',94.7],['J48',93.3],['Naive Bayes',93.0],['JRip',92.3],['REPTree',92.3]],{zr:62.7});
   const s=sec.querySelector('svg'),g=cls(el(s,'g'),'on1');const x1=250+(96.7-90)/10*760,x2=250+(92.3-90)/10*760;
   el(g,'path',{d:`M${x2} 500V520H${x1}V500`,fill:'none',stroke:'var(--cr)','stroke-width':3});
-  txt(g,(x1+x2)/2,556,'≈ 4 puntos  ·  ≈ 25 de 569',{fs:24,at:{'font-weight':700,class:'cr'}})};
+  txt(g,(x1+x2)/2,556,'del 92,3 al 96,7 %  ·  ≈ 25 de 569',{fs:24,at:{'font-weight':700,class:'cr'}})};
 
 B['w-red']=sec=>{const s=sec.querySelector('svg');const r=rnd(23);
   const F=['radio','textura','perímetro','área','suavidad','compacidad','concavidad','pts. cóncavos','simetría','dim. fractal'],H=['media','SE','peor'];
